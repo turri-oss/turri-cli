@@ -67,6 +67,44 @@ export function skillProgressLine(progress: SkillProgress, width: number, style:
   return `${head}${" ".repeat(from - visibleWidth(head))}${bar}${" ".repeat(Math.max(0, after))}${tail}`;
 }
 
+/**
+ * The phases as lines across `width`: the one line when they fit across it at their shortest, with the name and where it
+ * is beside them; otherwise wrapped - the name, then the phases, each whole, onto as many lines as they take, lined up
+ * under the first one, and where it is after the last - so none is cut off the edge. A phase wider than a line alone is cut.
+ */
+export function skillProgressLines(progress: SkillProgress, width: number, style: ProgressStyle = PLAIN): string[] {
+  if (progress.phases.length <= 1) return [skillProgressLine(progress, width, style)];
+  const steps = stepsOf(progress, style);
+  const tail = style.muted(whereItIs(progress));
+  const head = `${style.heading(progress.skill)}  `;
+  if (visibleWidth(`${head}${phasesAcross(progress, steps, 0, style)}   ${tail}`) <= width) return [skillProgressLine(progress, width, style)];
+  // Under the first phase while that leaves the phases room; from the left edge, by two, when it does not.
+  const indent = visibleWidth(head) <= width / 3 ? visibleWidth(head) : 2;
+  const room = width - indent;
+  const lines: string[] = [];
+  let line = indent === 2 ? "" : head;
+  if (indent === 2) lines.push(truncateToWidth(style.heading(progress.skill), width, "…"));
+  const pad = " ".repeat(indent);
+  steps.forEach((raw, at) => {
+    const step = visibleWidth(raw) > room ? truncateToWidth(raw, room, "…") : raw;
+    if (at === 0) {
+      line = `${line || pad}${step}`;
+      return;
+    }
+    const join = joinOf(at, JOIN, progress.current, style);
+    if (visibleWidth(line) + visibleWidth(join) + visibleWidth(step) <= width) {
+      line += `${join}${step}`;
+      return;
+    }
+    // The join ends the line it leaves, as far as it fits: the next phase starts the next line.
+    lines.push(truncateToWidth(`${line}${join.trimEnd()}`, width, ""));
+    line = `${pad}${step}`;
+  });
+  if (visibleWidth(line) + 3 + visibleWidth(tail) <= width) lines.push(`${line}   ${tail}`);
+  else lines.push(line, truncateToWidth(`${pad}${tail}`, width, "…"));
+  return lines;
+}
+
 /** Where it is: the phase it is in, of how many - and the attempt, after a gate sent it back. */
 function whereItIs(progress: SkillProgress): string {
   if (progress.current < 0) return "starting";
@@ -131,7 +169,7 @@ export function skillProgress(ui: ExtensionUIContext, progress: Progress | null)
       render: (width: number) => {
         const now = { ...progress, frame: spinner(Date.now()) };
         const under = skillAboutLine(now, width, style);
-        return [skillProgressLine(now, width, style), ...(under !== undefined ? [under] : [])];
+        return [...skillProgressLines(now, width, style), ...(under !== undefined ? [under] : [])];
       },
       invalidate: () => {},
       dispose: () => clearInterval(redraw),

@@ -64,6 +64,32 @@ describe("a capture's progress, above the input", () => {
     for (const width of [40, 60, 90]) for (const line of captureProgressLines(capture({ doing: "a long account of what it is on ".repeat(4) }), at(0, width))) expect(visibleWidth(line), `${width}`).toBeLessThanOrEqual(width);
   });
 
+  it("wraps phases too long for one line onto more, each whole and none cut off the edge, where it is after the last", () => {
+    const phases = [
+      { title: "Read the code of POST /links", share: 1 },
+      { title: "Pin the interface and stack", share: 1 },
+      { title: "Write the modules and their scenarios", share: 4 },
+      { title: "Run every scenario on the original", share: 2 },
+    ];
+    for (const width of [60, 90, 110]) {
+      const lines = captureProgressLines(capture({ root: "/code/shorty", phases, current: 0 }), at(0, width));
+      const head = lines.slice(0, lines.indexOf(""));
+      expect(head.length, `${width}`).toBeGreaterThan(1);
+      for (const line of head) expect(visibleWidth(line), `${width}`).toBeLessThanOrEqual(width);
+      const shown = head.join("\n");
+      for (const { title } of phases) expect(shown, `${width}`).toContain(title);
+      expect(head.at(-1)).toMatch(/phase 1 of 4$/);
+      expect(shown).not.toContain("…");
+      expect(head[0]).toMatch(/^capture shorty {2}⠋ Read the code of POST \/links/);
+    }
+  });
+
+  it("cuts only a phase wider than a line alone", () => {
+    const lines = captureProgressLines(capture({ phases: [{ title: "x".repeat(80), share: 1 }, { title: "Check", share: 1 }], current: 0 }), at(0, 50));
+    for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(50);
+    expect(lines.join("\n")).toContain("○ Check");
+  });
+
   it("tells the time as seconds, minutes, hours", () => {
     expect([duration(9_000), duration(2 * MINUTE + 10_000), duration(65 * MINUTE)]).toEqual(["9s", "2m 10s", "1h 05m"]);
   });
