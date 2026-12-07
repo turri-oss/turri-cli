@@ -3,7 +3,7 @@ import { Text, truncateToWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionUIContext, ToolRenderers } from "@earendil-works/pi-coding-agent";
 import type { CaptureProgress } from "@turri-dev/core";
 import { spinner } from "./terminal-marks.ts";
-import { skillProgressLine, type ProgressStyle } from "./skill-progress.ts";
+import { skillProgressLines, type ProgressStyle } from "./skill-progress.ts";
 
 /**
  * A capture's progress above the chat's input, as its agent says it with capture_progress (the core's `captureProgress`
@@ -13,6 +13,11 @@ import { skillProgressLine, type ProgressStyle } from "./skill-progress.ts";
  *   capture app    ✓ Plan the modules ━━━━ ⠋ Write the modules ──── ○ Check the scenarios      phase 2 of 3
  *
  *     ██████████▍░░░░░░░░░░░░░ 43%  module 4, orders · 3 of 12 · 12m 30s
+ *
+ * The agent's titles are long: phases that do not fit on one line wrap onto more, each whole, lined up under the first.
+ *
+ *   capture shorty  ⠋ Read the code of POST /links ── ○ Pin the interface and stack ──
+ *                   ○ Write the modules and their scenarios ── ○ Write the report   phase 1 of 4
  *
  * A blank line under the phases and one under the bar give it room, apart from pi's working line below it.
  * The spinner stops while the agent's turn is over - it is asking the person, or was stopped - and the line says it
@@ -46,18 +51,21 @@ export function progressBar(fraction: number, style: ProgressStyle = PLAIN, cell
   return style.done("█".repeat(full) + part) + style.muted("░".repeat(rest));
 }
 
-/** The progress as lines across `width`, the spinner at `frame` and the clock at `now`: the phases, the bar, a blank line after each. */
+/**
+ * The progress as lines across `width`, the spinner at `frame` and the clock at `now`: the phases - on as many lines as
+ * they take, the agent's titles being long - and the bar, a blank line after each.
+ */
 export function captureProgressLines(progress: CaptureProgress, at: { frame: string; now: number; width: number }, style: ProgressStyle = PLAIN): string[] {
   const { phases, current } = progress;
   const titles = phases.map((phase) => phase.title);
-  const head = skillProgressLine({ skill: `capture ${basename(progress.root)}`, phases: titles, current, attempt: 1, frame: progress.working ? at.frame : PAUSED }, at.width, style);
+  const head = skillProgressLines({ skill: `capture ${basename(progress.root)}`, phases: titles, current, attempt: 1, frame: progress.working ? at.frame : PAUSED }, at.width, style);
   const finished = current >= 0 && current >= phases.length;
   const on = finished ? "done" : (progress.doing ?? titles[current] ?? (phases.length === 0 ? "making its plan" : "about to start"));
   const counts = !finished && progress.done !== undefined && progress.total !== undefined ? ` · ${progress.done} of ${progress.total}` : "";
   const waiting = !progress.working && !finished ? " · waiting" : "";
   const percent = `${String(Math.floor(progress.fraction * 100)).padStart(3)}%`;
   const bar = `  ${progressBar(progress.fraction, style)} ${style.heading(percent)}  ${progress.working ? style.now(on) : on}${style.muted(`${counts}${waiting} · ${duration(at.now - progress.started)}`)}`;
-  return [head, "", truncateToWidth(bar, at.width, "…"), ""];
+  return [...head, "", truncateToWidth(bar, at.width, "…"), ""];
 }
 
 const CAPTURE_WIDGET = "turri-capture";
