@@ -44,10 +44,11 @@ export interface SidePanelOptions {
   /** The key that opens and closes it, shown in the footer. */
   key: string;
   /**
-   * The panel over the whole screen, or beside the chat - `s` goes from one to the other. Beside it, `esc` gives the
-   * keys back to the chat and the panel stays. Not given: the key is not offered.
+   * The panel over the whole screen, or beside the chat - `s`, or the button left of close (split, collapse), goes from
+   * one to the other. Beside it, `esc` gives the keys back to the chat and the panel stays. Not given: neither is
+   * offered. `fits` says whether the screen has room for both side by side: not, no split is offered.
    */
-  dock?: { docked(): boolean; toggle(): void };
+  dock?: { docked(): boolean; toggle(): void; fits?(): boolean };
   /** The pulse list's tree - what is open, where the cursor is - kept across openings of the panel. */
   tree?: JobsTreeState;
   /** The regeneration's view - which page, what is open, where the cursor is, which view shows - kept the same way. */
@@ -80,7 +81,7 @@ export function createSidePanel(options: SidePanelOptions) {
   let drawnMap: Drawn<MapRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let pages: MarkedPage[] = [];
 
-  type Action = SpecMapState["view"] | "close";
+  type Action = SpecMapState["view"] | "dock" | "close";
   type Control = { action: Action; text: string; x: number };
   let pressed: string | undefined;
   // Hit regions for the last frame, in panel-local cells (the dock border is outside them).
@@ -105,21 +106,32 @@ export function createSidePanel(options: SidePanelOptions) {
     const compact = options.notifications && width < 54;
     const close = width >= 30 && !compact ? " × close " : width >= 3 ? " × " : "×";
     const right = width - visibleWidth(close);
+    // Left of close: split the screen with the chat - over the whole screen, with room for both - or collapse back over it.
+    const dock = options.dock;
+    const docked = dock?.docked() === true;
+    const dockText = dock !== undefined && (docked || dock.fits?.() !== false) ? (docked ? " collapse " : " split ") : undefined;
+    const dockX = dockText !== undefined && right - visibleWidth(dockText) - 1 >= 0 ? right - visibleWidth(dockText) - 1 : undefined;
+    const tabsEnd = dockX ?? right;
     const buttons: Control[] = [];
     let x = 0;
     if (options.map) {
       const labels: [SpecMapState["view"], string][] = [["map", "***plain"], ["pulses", "pulses"]];
       if (options.notifications) {
         const count = options.notifications.count();
-        labels.push(["notifications", `${width < 36 ? "notices" : "notifications"}${count ? ` ${count}` : ""}`]);
+        const suffix = count ? ` ${count}` : "";
+        // Its whole name where it fits before the buttons on the right, else the short one.
+        const full = `notifications${suffix}`;
+        const before = labels.reduce((sum, [, label]) => sum + visibleWidth(` ${label} `) + 1, 0);
+        labels.push(["notifications", width >= 36 && before + visibleWidth(` ${full} `) < tabsEnd ? full : `notices${suffix}`]);
       }
       for (const [action, label] of labels) {
-        const text = truncateToWidth(` ${label} `, Math.max(0, right - x - 1), "");
+        const text = truncateToWidth(` ${label} `, Math.max(0, tabsEnd - x - 1), "");
         if (!text) break;
         buttons.push({ action, text, x });
         x += visibleWidth(text) + 1;
       }
     }
+    if (dockText !== undefined && dockX !== undefined) buttons.push({ action: "dock", text: dockText, x: dockX });
     return [...buttons, { action: "close", text: close, x: right }];
   };
   const tabLabel = options.tabLabel ?? ((text, active) => active ? style.heading(text) : style.muted(text));
@@ -418,6 +430,7 @@ export function createSidePanel(options: SidePanelOptions) {
             if (event.type === "press") pressed = action;
             else if (action === down && action !== map.view) {
               if (action === "close") options.close();
+              else if (action === "dock") options.dock?.toggle();
               else if (action === "notifications") map.view = "notifications";
               else if (action === "map") toMap();
               else toPulses();

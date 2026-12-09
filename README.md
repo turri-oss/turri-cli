@@ -34,12 +34,12 @@ turri doctor
 
 ```bash
 mkdir my-project && cd my-project
-turri init-config
+turri login
 ```
 
-Choose your model provider, then sign in with `/login` once **turri** has started.
+Choose your model provider, and sign in to it there and then - with your account or an API key. `/login` in the chat does the same once **turri** has started.
 
-`turri init-config --global` writes the same into `~/.turri/config.turri.yaml` instead: **turri** reads it under every project's `config.turri.yaml`, and a project's own file overrides any key of it. With it written once, start `turri` anywhere - in a codebase of yours it sets the project up in `plain/` inside it, building on the code there, and runs there ([where turri opens](docs/using.md#where-turri-opens)).
+`turri login --global` writes the same into `~/.turri/config.turri.yaml` instead: **turri** reads it under every project's `config.turri.yaml`, and a project's own file overrides any key of it. With it written once, start `turri` anywhere - in a codebase of yours it sets the project up in `plain/` inside it, building on the code there, and runs there ([where turri opens](docs/using.md#where-turri-opens)).
 
 ### Build your first app
 
@@ -147,7 +147,7 @@ So the tools speak its language: **`regenerate`** regenerates the code from \*\*
 
 ## Models
 
-`init-config`'s models are only a starting point. **turri** is built on [pi](https://pi.dev), so any model [pi](https://pi.dev) supports works - Anthropic, OpenAI, Google, Amazon Bedrock, OpenRouter, a local one. A model is reached as [pi](https://pi.dev) reaches it - `/login`, in `turri` as in `pi`, the provider's API key in the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, ...), or a cloud account - and named as [pi](https://pi.dev) names it, `provider/model-id`, with `:high`, `:low` and so on for how hard it thinks. It uses three: the **harness** model you talk to, which writes \*\*\*plain and plans the work - worth a capable one - and the **coding** and **judge** models its agents build and judge with, which can be smaller and cheaper, such as GPT-6 Luna or Gemini 3.1 Flash Lite. `turri --harness-model` and `--coding-model` choose them for a session, and [pi](https://pi.dev)'s `/model` switches the one you talk to as you go; to keep them for the project, set them with `/settings harness-model`, `/settings coding-model` and so on - each role's too, as `models.<role>` - or write them in its `config.turri.yaml`:
+`turri login`'s models are only a starting point. **turri** is built on [pi](https://pi.dev), so any model [pi](https://pi.dev) supports works - Anthropic, OpenAI, Google, Amazon Bedrock, OpenRouter, a local one. A model is reached as [pi](https://pi.dev) reaches it - `/login`, in `turri` as in `pi`, the provider's API key in the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, ...), or a cloud account - and named as [pi](https://pi.dev) names it, `provider/model-id`, with `:high`, `:low` and so on for how hard it thinks. It uses three: the **harness** model you talk to, which writes \*\*\*plain and plans the work - worth a capable one - and the **coding** and **judge** models its agents build and judge with, which can be smaller and cheaper, such as GPT-6 Luna or Gemini 3.1 Flash Lite. `turri --harness-model` and `--coding-model` choose them for a session, and [pi](https://pi.dev)'s `/model` switches the one you talk to as you go; to keep them for the project, set them with `/settings harness-model`, `/settings coding-model` and so on - each role's too, as `models.<role>` - or write them in its `config.turri.yaml`:
 
 ```yaml
 harness-model: anthropic/claude-opus-5-5    # the model you talk to: a capable one
@@ -179,6 +179,7 @@ In a new project **turri** starts it itself, without asking how: it chooses the 
 - **`/btw <question>`** asks turri something on the side - answered at once, even while a question waits for you (typed as the answer, under "Something else…"), and left out of the conversation;
 - **`/settings`** changes any setting of the project's `config.turri.yaml` - the models, review, how many pulses at once - and says when it takes effect: now, at your next message, or at the next pulse. No restart: `/settings review false`, or `/settings` alone to pick from the list - [pi](https://pi.dev)'s own settings the last entry. Or just ask: "regenerate with gpt 5.5 from now on";
 - **`/sentinel`** says whether the sentinel checks every pulse that finishes: `ask` (you are asked before it first opens), `on` or `off`;
+- **`/login`** chooses the project's models and signs in to them, as `turri login` does - `/login <provider>` signs in to one;
 
 Other things to ask for:
 

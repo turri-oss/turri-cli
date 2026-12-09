@@ -10,7 +10,7 @@ turri's agent ─ pi ─ claude-code provider ─ claude -p ─ your Claude subs
      └──────── tool calls run by turri, as with any model ──────┘
 ```
 
-turri does not depend on the extension: it finds it as pi does, once you have installed it, wherever it needs a model - the chat, a host such as turri-desktop, `turri regenerate` and every command run on its own, `turri doctor`, `turri init-config` ([models from a pi extension](using.md#models-from-a-pi-extension)).
+turri does not depend on the extension: it finds it as pi does, once you have installed it, wherever it needs a model - the chat, a host such as turri-desktop, `turri regenerate` and every command run on its own, `turri doctor`, `turri login` ([models from a pi extension](using.md#models-from-a-pi-extension)).
 
 ## Set it up
 
@@ -34,7 +34,7 @@ turri does not depend on the extension: it finds it as pi does, once you have in
 4. **The project's models**, in its `config.turri.yaml`. A new project:
 
    ```bash
-   turri init-config --vendor claude-code
+   turri login --vendor claude-code
    ```
 
    writes

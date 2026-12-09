@@ -178,7 +178,7 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
       if (selectJob(session.jobs(), jobsTree, pulse)) mapState.view = "pulses";
       openPanel(ui);
     },
-    toggle: (ui) => (self.visible() ? self.close() : openPanel(ui, "map", "beside")),
+    toggle: (ui) => (self.visible() ? self.close() : openPanel(ui, "map")),
     busy: () => session.busy(),
     visible: () => panel !== undefined && panel.handle?.isHidden() !== true,
     close: () => panel?.close(),
@@ -302,6 +302,7 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
           key: PANEL_KEY,
           dock: {
             docked: () => panelBeside() > 0,
+            fits: () => panelTerminal !== undefined && dockedWidth(paddedColumns(panelTerminal.columns)) > 0,
             toggle: () => {
               panelDocked = panelBeside() === 0;
               layOut();

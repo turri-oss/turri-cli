@@ -10,6 +10,7 @@ import { chatModels } from "./chat-models.ts";
 import { driveTerminal } from "./chat-terminal.ts";
 import { clientInfo } from "./cli-root.ts";
 import { setProcessTurri } from "./extension.ts";
+import { takeOverLogin } from "./pi-login.ts";
 import { takeOverSettings } from "./pi-settings.ts";
 import { adoptAsBound } from "./print-mode.ts";
 import { progressLogger } from "./capture-progress.ts";
@@ -59,8 +60,9 @@ ProcessTerminal.prototype.setProgramStatus = function (status: Parameters<typeof
 // `turri --continue` opens the last run again.
 SettingsManager.prototype.getFullscreenExitOutput = () => "resume-hint";
 
-// /settings is turri's, pi's own menu the last entry of it (pi-settings.ts).
+// /settings is turri's, pi's own menu the last entry of it (pi-settings.ts); /login is turri's, pi's own sign-in its last step (pi-login.ts).
 takeOverSettings();
+takeOverLogin();
 quietBrandThemeOverrides();
 const write = process.stdout.write.bind(process.stdout) as (chunk: unknown, ...rest: unknown[]) => boolean;
 process.stdout.write = ((chunk: unknown, ...rest: unknown[]) =>

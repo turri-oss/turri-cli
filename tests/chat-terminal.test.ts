@@ -224,25 +224,29 @@ describe("the chat tabs", () => {
     expect(paint).toBe("panel");
   });
 
-  it("opens regen beside the chat from the ***plain button, whatever the panel was last left on", async () => {
+  it("opens regen over the whole screen from the ***plain button, and its split button puts it beside the chat and collapses it back", async () => {
     const open = await openTerminal();
     try {
       let options: { overlayOptions: { width: number | string } } | undefined;
-      let rendered = "";
+      let component: { render(width: number): readonly string[]; handleMouse?(event: TuiMouseEvent): unknown; dispose?(): void } | undefined;
       const tui = { terminal: { columns: 200, rows: 50 }, requestRender() {}, addInputListener: () => () => {}, getFocusedComponent: () => null };
       // pi's theme with no colours: each styling gives its text back, and every colour is grey.
       const theme = new Proxy({}, {
         get: (_target, key) => (key === "colors" ? new Proxy({}, { get: () => parseColor("#808080") }) : (...args: unknown[]) => args.findLast((arg) => typeof arg === "string") ?? ""),
       });
-      // pi's screen as the panel opens on it: the overlay's options kept, its first frame drawn, and done letting it go.
+      // pi's screen as the panel opens on it: the overlay's options and the panel kept, and done letting it go.
       const ui = {
-        custom: (factory: (...args: unknown[]) => { render(width: number): readonly string[]; dispose?(): void }, opened: typeof options) => {
+        custom: (factory: (...args: unknown[]) => NonNullable<typeof component>, opened: typeof options) => {
           options = opened;
-          const component = factory(tui, theme, {}, () => component.dispose?.());
-          rendered = component.render(100).join("\n");
+          component = factory(tui, theme, {}, () => component?.dispose?.());
           return new Promise(() => {});
         },
       } as unknown as ExtensionUIContext;
+      const click = (label: string, width: number) => {
+        const [bar] = component!.render(width);
+        const x = visibleWidth(bar!.slice(0, bar!.indexOf(label)));
+        for (const type of ["press", "click"] as const) component!.handleMouse!({ ...mouse(type, x, width), y: 0, button: "left" });
+      };
       const { panel } = open.terminal;
       // /pulses: over the whole screen, on the pulses.
       panel.open(ui, "pulses");
@@ -250,9 +254,18 @@ describe("the chat tabs", () => {
       panel.close();
 
       panel.toggle(ui);
-      // Half the screen inside its padding, on the right: the chat keeps the other half.
+      // Over the whole screen, regen shown, and a split button left of close.
+      expect(options?.overlayOptions.width).toBe("100%");
+      const [bar, ...rest] = component!.render(196);
+      expect(rest.join("\n")).toContain("No .plain file to map");
+      expect(bar).toMatch(/ split +× close $/);
+      click("split", 196);
+      // Half the screen inside its padding, on the right: the chat keeps the other half - and the button collapses it.
       expect(typeof options?.overlayOptions.width).toBe("number");
-      expect(rendered).toContain("No .plain file to map");
+      const docked = options!.overlayOptions.width as number;
+      expect(component!.render(docked)[0]).toMatch(/ collapse +× close $/);
+      click("collapse", docked);
+      expect(options?.overlayOptions.width).toBe("100%");
       panel.toggle(ui);
       expect(panel.visible()).toBe(false);
     } finally {

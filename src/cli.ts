@@ -103,7 +103,7 @@ const COMMANDS: Record<string, { module: string; blurb: string; args?: string[] 
 
 /** Getting the machine ready, and checking it is. */
 const SETUP_COMMANDS: Record<string, string> = {
-  "init-config": "write a quick start config.turri.yaml here - or, with --global, your ~/.turri one under every project's - from the vendor you use: a strong model to talk to, a smaller one to write the code",
+  login: "choose the models this project runs on - or, with --global, your ~/.turri ones under every project's - write them in config.turri.yaml, and sign in to them: /login in the chat (init-config is another name for it)",
   doctor: "check what turri needs - in a project, what it needs of this machine, and that its models answer",
 };
 
@@ -182,8 +182,9 @@ if (command === "-v" || command === "--version") {
 // turri does not know is an error below, not a conversation started on it.
 if (command === undefined || command.startsWith("-")) chat(argv);
 
-if (command === "init-config") {
-  const { main } = await import("./init-config-cli.ts");
+// turri init-config: login's other name, from before it signed in too.
+if (command === "login" || command === "init-config") {
+  const { main } = await import("./login-cli.ts");
   process.exit(await main(rest));
 }
 

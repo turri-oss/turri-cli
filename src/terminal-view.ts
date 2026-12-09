@@ -7,6 +7,7 @@ import type { TerminalChats } from "./chat-tabs.ts";
 import { createChatUi, type ChatUi } from "./chat-ui.ts";
 import { registerEntries } from "./entry-renderers.ts";
 import { makePanel, registerNotifications, registerPanelKey, terminalAsk, type PanelSource, type SidePanelHost } from "./panel-view.ts";
+import { signInWithPi } from "./pi-login.ts";
 import { openPiSettings } from "./pi-settings.ts";
 import { canReopen, CAPTURE_OPEN_QUESTION, capturedEnv, PIECE_OPEN_QUESTION, reopenIn, sameFolder } from "./reopen.ts";
 import { skillProgress } from "./skill-progress.ts";
@@ -290,6 +291,8 @@ export function createTerminal(): Terminal {
       return true;
     },
     openPiSettings,
+    // /login's sign-in: pi's own dialog for the provider, on the screen /login was typed on.
+    signIn: signInWithPi,
     // The terminal shows these itself: a pulse's end in the chat and the inbox, notices in the inbox - answered there -
     // and the spec map in regen.
     shows: { pulseEnds: true, notices: true, map: true },

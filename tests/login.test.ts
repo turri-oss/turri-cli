@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectModels } from "@turri-dev/core/models";
 import { readProjectConfig } from "@turri-dev/core/project";
-import { main } from "../src/init-config-cli.ts";
+import { main, terminalQuestions } from "../src/login-cli.ts";
 
 // pi's catalogue is read from a folder of the test's own: never the real ~/.pi/agent, which reading it writes to.
 let agentDir: string;
 let previousAgentDir: string | undefined;
 beforeAll(() => {
-  agentDir = mkdtempSync(join(tmpdir(), "turri-init-config-pi-"));
+  agentDir = mkdtempSync(join(tmpdir(), "turri-login-pi-"));
   previousAgentDir = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = agentDir;
 });
@@ -22,13 +22,13 @@ afterAll(() => {
 
 let dir: string;
 beforeEach(() => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), "turri-init-config-")));
+  dir = realpathSync(mkdtempSync(join(tmpdir(), "turri-login-")));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe("turri init-config", () => {
+describe("turri login", () => {
   it("takes Amazon Bedrock's maker and region from --maker and --region without asking, and refuses a region the maker's models are not in", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -63,7 +63,7 @@ describe("turri init-config", () => {
   });
 });
 
-describe("turri init-config --existing-codebase", () => {
+describe("turri login --existing-codebase", () => {
   it("is refused, writing nothing: turri sets a codebase's project up itself, started there", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -80,8 +80,8 @@ describe("turri init-config --existing-codebase", () => {
   });
 });
 
-describe("turri init-config with a global config", () => {
-  it("takes the models from it without asking, naming none in the project, unless a vendor is given", async () => {
+describe("turri login with a global config", () => {
+  it("takes the models from it with nobody to ask, naming none in the project, unless a vendor is given", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const home = process.env.TURRI_HOME;
@@ -106,7 +106,7 @@ describe("turri init-config with a global config", () => {
   });
 });
 
-describe("turri init-config --global", () => {
+describe("turri login --global", () => {
   it("writes the global config in ~/.turri, read under a project with none of its own, and refuses a folder beside it", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -124,7 +124,7 @@ describe("turri init-config --global", () => {
   });
 });
 
-describe("turri init-config with the two models given", () => {
+describe("turri login with the two models given", () => {
   it("takes the two models from --harness-model and --coding-model without asking", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -139,5 +139,29 @@ describe("turri init-config with the two models given", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("turri login's questions at a terminal", () => {
+  it("takes a choice's number, its name or a vendor's other name, and the first on Enter - asking again for anything else", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const typed = ["", "2", "Google", "bedrock", "nine", "1"];
+      const ask = terminalQuestions(async () => typed.shift()!);
+      const choices = [{ label: "Anthropic" }, { label: "OpenAI" }, { label: "Google" }, { label: "Amazon Bedrock" }];
+      expect(await ask.choose("Which models do you use?", choices)).toBe(0);
+      expect(await ask.choose("Which models do you use?", choices)).toBe(1);
+      expect(await ask.choose("Which models do you use?", choices)).toBe(2);
+      expect(await ask.choose("Which models do you use?", choices)).toBe(3);
+      expect(await ask.choose("Which models do you use?", choices)).toBe(0);
+      expect(log.mock.calls.flat().join("\n")).toContain("Type a number from 1 to 4");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("is turri init-config too", async () => {
+    const cli = readFileSync(join(import.meta.dirname, "..", "src", "cli.ts"), "utf8");
+    expect(cli).toContain('command === "login" || command === "init-config"');
   });
 });

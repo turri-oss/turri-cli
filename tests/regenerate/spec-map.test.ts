@@ -252,6 +252,20 @@ describe("the side panel's two views", () => {
     expect(closed).toBe(1);
   });
 
+  it("offers split left of close only when the screen has room for the panel beside the chat, and collapse once it is there", () => {
+    let docked = false;
+    let fits = true;
+    const panel = createSidePanel({ jobs: () => [], map: () => [], rows: () => 20, style, key: "ctrl+h", back() {}, close() {}, dock: { docked: () => docked, fits: () => fits, toggle: () => (docked = !docked) } });
+    const [tabs] = panel.render(68);
+    expect(tabs).toMatch(/^ \*\*\*plain {3}pulses +split +× close $/);
+    for (const type of ["press", "click"] as const) panel.handleMouse({ type, button: "left", x: tabs!.indexOf("split"), y: 0, screenX: 0, screenY: 1, width: 68, height: 20, shift: false, alt: false, ctrl: false });
+    expect(docked).toBe(true);
+    expect(panel.render(68)[0]).toMatch(/ collapse +× close $/);
+    docked = false;
+    fits = false;
+    expect(panel.render(68)[0]).toMatch(/^ \*\*\*plain {3}pulses +× close $/);
+  });
+
   it("opens on regen, and p goes to the pulse regenerating the item under the cursor and back to the item", () => {
     // log-in regenerating in pulse 1, the row job1.
     const pages = marked("regen-p");
