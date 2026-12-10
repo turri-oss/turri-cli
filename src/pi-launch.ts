@@ -85,7 +85,7 @@ const interactive =
 
 // The folder's project, before anything reads the folder: its plain/, the project whose codebase this is, or one set up
 // in a codebase's plain/ (opening.ts). The terminal says where under the banner; a run with no screen, on stderr.
-const opened = await openChatFolder(args);
+const opened = await openChatFolder(args, process.env, overrides);
 if (opened !== undefined && !interactive) process.stderr.write(`${opened}\n`);
 
 // turri's session - one a process - opened before pi's main, on this folder's project. The terminal is its front end: its

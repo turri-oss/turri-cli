@@ -1,6 +1,6 @@
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { didNotPass, type ChatInfo, type Frontend, type Job, type MarkedPage, type ModelOutOfReach, type NoticeAnswer, type Turri, type WorkStatus } from "@turri-dev/core";
+import { didNotPass, type ChatInfo, type Frontend, type Job, type MarkedPage, type ModelOutOfReach, type NoticeAnswer, type SubagentRun, type Turri, type WorkStatus } from "@turri-dev/core";
 import { registerBanner } from "./banner.ts";
 import { registerChats } from "./chat-commands.ts";
 import type { TerminalChats } from "./chat-tabs.ts";
@@ -26,7 +26,8 @@ import { TerminalNotifications } from "./terminal-notifications.ts";
 export const TERMINAL_SURFACE = [
   "turri's terminal: the conversation, one chat at a time.",
   "- regen is the side panel (ctrl+h): the ***plain with each functionality and item marked built, regenerating, planned or",
-  "  waiting - and behind it the pulses (/pulses), every pulse regenerating, planned and finished. Say regen, lowercase.",
+  "  waiting - and behind it the pulses (/pulses), every pulse regenerating, planned and finished, and the sub-agents",
+  "  (/subagents), every sub-agent running, queued and finished with its trace, model, time and cost. Say regen, lowercase.",
   "  It was the regeneration, the job queue, or the job panel.",
   "- Pulses that ended, and the sentinel's notices and what it concluded, wait in regen's notifications",
   "  (/notifications): the person answers a notice there.",
@@ -96,8 +97,9 @@ export function createTerminal(): Terminal {
   let welcomeDismissed = false;
   // A pulse that went wrong since the panel was last opened: the panel opens on it.
   let needsLooking: string | undefined;
-  // The session's work and spec map, as last read - read again once an event says they changed.
+  // The session's work, sub-agents and spec map, as last read - read again once an event says they changed.
   let work: { status: WorkStatus; all: Job[] } | undefined;
+  let subagents: SubagentRun[] | undefined;
   let pages: MarkedPage[] | undefined;
 
   const focused = (): string | undefined => session?.chats.focused();
@@ -161,6 +163,10 @@ export function createTerminal(): Terminal {
           case "job":
             work = undefined;
             if (event.final && (event.job.status === "failed" || event.job.status === "stopped" || didNotPass(event.job))) needsLooking = event.job.id;
+            break;
+          case "subagent":
+            subagents = undefined;
+            changed();
             break;
           case "plan":
             work = undefined;
@@ -238,7 +244,8 @@ export function createTerminal(): Terminal {
       const { status, all } = workNow();
       return [...status.planned, ...all];
     },
-    busy: () => (session !== undefined ? workNow().status.busy : false),
+    subagents: () => (subagents ??= turri().subagents.list()),
+    busy: () => (session !== undefined ? workNow().status.busy || turri().subagents.busy() : false),
     map: () => (pages ??= turri().work.map()),
     refreshMap() {
       pages = turri().work.map({ refresh: true });
@@ -282,12 +289,15 @@ export function createTerminal(): Terminal {
       const id = chat ?? focused();
       void (id !== undefined ? session?.chats.get(id)?.decline() : undefined)?.catch(() => undefined);
     }),
-    // /pulses: the side panel, on the pulses - or the map, or one pulse.
+    // /pulses, /subagents: the side panel, on the pulses, sub-agents, map, or one item.
     reveal(target) {
       const ui = real;
       if (ui === undefined) return false;
       if (target.kind === "pulse") terminal.panel.openOn(ui, target.id);
-      else terminal.panel.open(ui, target.kind === "map" ? "map" : "pulses");
+      else if (target.kind === "subagent") {
+        if (terminal.panel.openOnSubagent !== undefined) terminal.panel.openOnSubagent(ui, target.id);
+        else terminal.panel.open(ui, "subagents");
+      } else terminal.panel.open(ui, target.kind === "map" ? "map" : target.kind === "subagents" ? "subagents" : "pulses");
       return true;
     },
     openPiSettings,

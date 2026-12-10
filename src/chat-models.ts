@@ -1,4 +1,4 @@
-import type { SessionOverrides } from "@turri-dev/core";
+import type { PulseMode, SessionOverrides } from "@turri-dev/core";
 
 /**
  * The two models of `turri`, from its arguments, as the session's overrides - read as config.turri.yaml's keys while it
@@ -23,11 +23,20 @@ export function takeOption(args: string[], name: string): { value?: string; rest
   return { value, rest };
 }
 
-/** pi's arguments, without turri's own, and the models they name as the session's overrides. */
+/** pi's arguments, without turri's own, and the models and capture settings they name as the session's overrides. */
 export function chatModels(args: string[]): { piArgs: string[]; overrides: SessionOverrides } {
   const coding = takeOption(args, "--coding-model");
   const harness = takeOption(coding.rest, "--harness-model");
-  const piArgs = harness.rest;
+  const pulseModeOpt = takeOption(harness.rest, "--pulse-mode");
+  let skipCaptureConformance = false;
+  let pulseMode: PulseMode | undefined =
+    pulseModeOpt.value === "auto" || pulseModeOpt.value === "module" ? pulseModeOpt.value : undefined;
+  const piArgs: string[] = [];
+  for (const arg of pulseModeOpt.rest) {
+    if (arg === "--skip-capture-conformance") skipCaptureConformance = true;
+    else if (arg === "--pulse-per-module") pulseMode = "module";
+    else piArgs.push(arg);
+  }
   // pi's own --model, for the chat: the harness model it runs on, unless --harness-model says another.
   const chatModel = harness.value ?? takeOption(piArgs, "--model").value;
   return {
@@ -35,6 +44,8 @@ export function chatModels(args: string[]): { piArgs: string[]; overrides: Sessi
     overrides: {
       ...(chatModel !== undefined ? { harnessModel: chatModel } : {}),
       ...(coding.value !== undefined ? { codingModel: coding.value } : {}),
+      ...(skipCaptureConformance ? { captureConformance: false } : {}),
+      ...(pulseMode !== undefined ? { pulseMode } : {}),
     },
   };
 }

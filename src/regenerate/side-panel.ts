@@ -1,6 +1,7 @@
 import { Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { Job, MarkedPage } from "@turri-dev/core";
+import type { Job, MarkedPage, SubagentRun } from "@turri-dev/core";
 import { createJobsTreeState, jobsTreeLines, jobsTreeRows, keepCursorInView, scrollTree, sectionOf, treeKey, type JobsTreeState, type TreeRow } from "./jobs-tree.ts";
+import { createSubagentsTreeState, subagentsTreeKey, subagentsTreeLines, type SubagentTreeRow, type SubagentsTreeState } from "./subagents-tree.ts";
 import { columnHeadings, createSpecMapState, DISCUSS_KEY, legendLines, minimap, shownPage, specMapHeader, specMapLines, switchTab, tabBar, type MapRow, type SpecMapState } from "./spec-map-view.ts";
 import type { TranscriptStyle } from "./transcript-view.ts";
 import type { ButtonPaint, PointerHover } from "../pointer-hover.ts";
@@ -24,6 +25,8 @@ export interface SidePanelOptions {
   earlier?: () => Job[];
   /** The regeneration's pages. Not given: the pulse list alone. */
   map?: () => MarkedPage[];
+  /** Every sub-agent this session queued, ran or finished - shown between pulses and notifications. */
+  subagents?: () => SubagentRun[];
   notifications?: ReturnType<typeof notificationView>;
   pointer?: PointerHover;
   tabLabel?: ButtonPaint;
@@ -51,6 +54,8 @@ export interface SidePanelOptions {
   dock?: { docked(): boolean; toggle(): void; fits?(): boolean };
   /** The pulse list's tree - what is open, where the cursor is - kept across openings of the panel. */
   tree?: JobsTreeState;
+  /** The sub-agents list's tree - what is open, where the cursor is - kept across openings of the panel. */
+  subagentsTree?: SubagentsTreeState;
   /** The regeneration's view - which page, what is open, where the cursor is, which view shows - kept the same way. */
   mapState?: SpecMapState;
 }
@@ -75,9 +80,11 @@ export function createSidePanel(options: SidePanelOptions) {
 
   /** The tree: kept by the conversation, so it is as it was left when the panel opens again. */
   const tree = options.tree ?? createJobsTreeState();
+  const subagentsTree = options.subagentsTree ?? createSubagentsTreeState();
   const map = options.mapState ?? createSpecMapState();
-  if (options.map === undefined) map.view = "pulses";
+  if (options.map === undefined && map.view === "map") map.view = "pulses";
   let drawnTree: Drawn<TreeRow> = { rows: [], rowStarts: [], lineCount: 0 };
+  let drawnSubagents: Drawn<SubagentTreeRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let drawnMap: Drawn<MapRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let pages: MarkedPage[] = [];
 
@@ -116,6 +123,11 @@ export function createSidePanel(options: SidePanelOptions) {
     let x = 0;
     if (options.map) {
       const labels: [SpecMapState["view"], string][] = [["map", "***plain"], ["pulses", "pulses"]];
+      if (options.subagents) {
+        const active = options.subagents().filter((run) => run.status === "running" || run.status === "queued").length;
+        const suffix = active > 0 ? ` ${active}` : "";
+        labels.push(["subagents", width >= 54 ? `sub-agents${suffix}` : `agents${suffix}`]);
+      }
       if (options.notifications) {
         const count = options.notifications.count();
         const suffix = count ? ` ${count}` : "";
@@ -205,6 +217,32 @@ export function createSidePanel(options: SidePanelOptions) {
       pick: () => { tree.cursor = index; treeKey(tree, drawnTree.rows, "toggle"); },
     }));
     const visible = tree_.lines.slice(tree.top, tree.top + bodyHeight);
+    while (visible.length < bodyHeight) visible.push("");
+    return [...top, rule(width), "", ...visible.map((line) => truncateToWidth(line, width))];
+  };
+
+  const renderSubagents = (width: number, rows: number): string[] => {
+    const keys = [
+      "↑↓ move",
+      "click/enter open/close",
+      "←→",
+      "o/c all",
+      "pgup pgdn scroll",
+      "p pulses",
+      ...(options.notifications !== undefined ? ["n notifications"] : []),
+      ...backKeys(),
+    ];
+    const top = topBlock([`${style.heading("sub-agents")}${waitingNote()}`], keys, width);
+    const bodyHeight = Math.max(3, rows - top.length - 2);
+    lastBodyHeight = bodyHeight;
+    const tree_ = subagentsTreeLines(options.subagents?.() ?? [], subagentsTree, width, style);
+    drawnSubagents = { rows: tree_.rows, rowStarts: tree_.rowStarts, lineCount: tree_.lines.length };
+    keepCursorInView(subagentsTree, tree_.rowStarts, tree_.lines.length, bodyHeight);
+    hitLabels(tree_, subagentsTree.top, top.length + 2, bodyHeight, width, (row, index) => ({
+      key: `subagent:${row.section}:${row.kind}:${row.kind !== "section" ? row.subagent.id : ""}`,
+      pick: () => { subagentsTree.cursor = index; subagentsTreeKey(subagentsTree, drawnSubagents.rows, "toggle"); },
+    }));
+    const visible = tree_.lines.slice(subagentsTree.top, subagentsTree.top + bodyHeight);
     while (visible.length < bodyHeight) visible.push("");
     return [...top, rule(width), "", ...visible.map((line) => truncateToWidth(line, width))];
   };
@@ -355,11 +393,15 @@ export function createSidePanel(options: SidePanelOptions) {
           const lines = options.notifications.render(width, rows).slice(0, rows);
           return [...header, ...lines, ...new Array<string>(rows - lines.length).fill("")];
         }
+        if (map.view === "subagents" && options.subagents) {
+          return [...header, ...renderSubagents(width, rows)];
+        }
         return [...header, ...(map.view === "map" && options.map !== undefined ? renderMap(width, rows) : renderPulses(width, rows))];
       } catch (error) {
         hits.clear();
         // A frame that throws is never drawn - nor is anything after it: the screen would freeze. What failed is shown instead.
-        const top = topBlock([`${style.heading(map.view === "map" ? "regen" : "pulses")}${waitingNote()}`], [...(options.map !== undefined ? ["p the other view"] : []), ...backKeys()], width);
+        const titleName = map.view === "map" ? "regen" : map.view === "subagents" ? "sub-agents" : "pulses";
+        const top = topBlock([`${style.heading(titleName)}${waitingNote()}`], [...(options.map !== undefined ? ["p the other view"] : []), ...backKeys()], width);
         const lines = (error instanceof Error ? (error.stack ?? error.message) : String(error)).split("\n").slice(0, Math.max(1, rows - top.length - 1));
         return [
           ...header,
@@ -374,10 +416,12 @@ export function createSidePanel(options: SidePanelOptions) {
     handleInput(data: string): void {
       if (map.view === "notifications" && options.notifications) {
         if (!options.notifications.inDetail() && data === "p") return toPulses();
+        if (!options.notifications.inDetail() && data === "a" && options.subagents) { map.view = "subagents"; return; }
         if (!options.notifications.inDetail() && data === "s" && options.dock) return options.dock.toggle();
         return options.notifications.handleInput(data);
       }
       if (data === "n" && options.notifications) { map.view = "notifications"; return; }
+      if (data === "a" && options.subagents && map.view !== "subagents") { map.view = "subagents"; return; }
       if (matchesKey(data, Key.escape)) {
         options.back();
         return;
@@ -386,10 +430,13 @@ export function createSidePanel(options: SidePanelOptions) {
         options.dock.toggle();
         return;
       }
-      if (options.map !== undefined && data === "p") {
-        if (map.view === "map") toPulses();
-        else toMap();
-        return;
+      if (data === "p") {
+        if (map.view === "subagents") { map.view = "pulses"; return; }
+        if (options.map !== undefined) {
+          if (map.view === "map") toPulses();
+          else toMap();
+          return;
+        }
       }
       if (map.view === "map" && options.map !== undefined) {
         mapKey(data);
@@ -411,6 +458,14 @@ export function createSidePanel(options: SidePanelOptions) {
                   : data === "c"
                     ? "closeAll"
                     : undefined;
+      if (map.view === "subagents" && options.subagents) {
+        if (key !== undefined) subagentsTreeKey(subagentsTree, drawnSubagents.rows, key);
+        else if (matchesKey(data, Key.pageUp)) scrollTree(subagentsTree, -page, drawnSubagents.rowStarts, drawnSubagents.lineCount, lastBodyHeight);
+        else if (matchesKey(data, Key.pageDown)) scrollTree(subagentsTree, page, drawnSubagents.rowStarts, drawnSubagents.lineCount, lastBodyHeight);
+        else if (matchesKey(data, Key.home) || data === "g") subagentsTree.cursor = 0;
+        else if (matchesKey(data, Key.end) || data === "G") subagentsTree.cursor = Math.max(0, drawnSubagents.rows.length - 1);
+        return;
+      }
       if (key !== undefined) treeKey(tree, drawnTree.rows, key);
       else if (matchesKey(data, Key.pageUp)) scrollTree(tree, -page, drawnTree.rowStarts, drawnTree.lineCount, lastBodyHeight);
       else if (matchesKey(data, Key.pageDown)) scrollTree(tree, page, drawnTree.rowStarts, drawnTree.lineCount, lastBodyHeight);
@@ -432,6 +487,7 @@ export function createSidePanel(options: SidePanelOptions) {
               if (action === "close") options.close();
               else if (action === "dock") options.dock?.toggle();
               else if (action === "notifications") map.view = "notifications";
+              else if (action === "subagents") map.view = "subagents";
               else if (action === "map") toMap();
               else toPulses();
             }
@@ -453,6 +509,7 @@ export function createSidePanel(options: SidePanelOptions) {
       }
       if (event.type !== "wheel" || event.wheelDelta === undefined) return undefined;
       if (map.view === "map" && options.map !== undefined) scrollMap(event.wheelDelta * 3);
+      else if (map.view === "subagents" && options.subagents) scrollTree(subagentsTree, event.wheelDelta * 3, drawnSubagents.rowStarts, drawnSubagents.lineCount, lastBodyHeight);
       else scrollTree(tree, event.wheelDelta * 3, drawnTree.rowStarts, drawnTree.lineCount, lastBodyHeight);
       return { handled: true };
     },

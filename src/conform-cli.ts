@@ -24,7 +24,7 @@ again: deleted and written anew from its scenarios, its code untouched.
   --build-dir <dir>        as the run ends, export the code there (see turri regenerate --help)
   --report <file.json>     write a report of the run there (see turri regenerate --help)`;
 
-const { positional, options } = parseArgs(process.argv.slice(2), ["--one-by-one", "--from-scratch", "--from-scratch-chain"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review"]);
+const { positional, options } = parseArgs(process.argv.slice(2), ["--one-by-one", "--from-scratch", "--from-scratch-chain", "--pulse-per-module"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--pulse-mode"]);
 const { report, buildDir, overrides } = headlessOptions(options);
 const [plainFile, ...funcIds] = positional;
 if (plainFile === undefined) {

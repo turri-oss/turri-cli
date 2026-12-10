@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
-import { openProject } from "@turri-dev/core/project";
+import type { SessionOverrides } from "@turri-dev/core";
+import { openProject, type OpenProjectOptions } from "@turri-dev/core/project";
 
 /**
  * Where the chat opens, from the folder `turri` is started in: the core's `openProject` - the folder's own project, its
@@ -18,9 +19,13 @@ export const OPENED_ENV = "TURRI_CLI_OPENED";
  */
 export const IN_PLACE_ENV = "TURRI_IN_PLACE";
 
-/** How the core opens the project, as this run asked: building into the codebase under `--in-place`. */
-export function openOptions(env: NodeJS.ProcessEnv = process.env): { buildInto?: boolean } {
-  return env[IN_PLACE_ENV] === "1" ? { buildInto: true } : {};
+/** How the core opens the project, as this run asked: building into the codebase under `--in-place`, plus startup config flags. */
+export function openOptions(env: NodeJS.ProcessEnv = process.env, overrides?: Pick<SessionOverrides, "captureConformance" | "pulseMode">): OpenProjectOptions {
+  return {
+    ...(env[IN_PLACE_ENV] === "1" ? { buildInto: true } : {}),
+    ...(overrides?.captureConformance !== undefined ? { captureConformance: overrides.captureConformance } : {}),
+    ...(overrides?.pulseMode !== undefined ? { pulseMode: overrides.pulseMode } : {}),
+  };
 }
 
 /** pi's arguments that only print something - no chat, so no project to open, nor one to set up. */
@@ -39,9 +44,13 @@ export function openedNote(): string | undefined {
  * in, and say why, unless `turri` chose the folder already or pi's arguments print only. Returns what to tell the
  * person, for a run with no screen to show it on.
  */
-export async function openChatFolder(args: string[], env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
+export async function openChatFolder(
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env,
+  overrides?: Pick<SessionOverrides, "captureConformance" | "pulseMode">,
+): Promise<string | undefined> {
   if (env[OPENED_ENV] === "1" || args.some((arg) => PRINTS_ONLY.includes(arg))) return undefined;
-  const opened = await openProject(process.cwd(), openOptions(env));
+  const opened = await openProject(process.cwd(), openOptions(env, overrides));
   if (resolve(opened.dir) !== resolve(process.cwd())) process.chdir(opened.dir);
   note = opened.note;
   return note;

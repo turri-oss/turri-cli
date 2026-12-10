@@ -19,7 +19,7 @@ import type { TranscriptStyle } from "./transcript-view.ts";
 
 export interface SpecMapState {
   /** Which tab the side panel shows. */
-  view: "map" | "pulses" | "notifications";
+  view: "map" | "pulses" | "subagents" | "notifications";
   /** The row the cursor is on, and the key of what is there - it stays on the item when rows move. */
   cursor: number;
   cursorKey?: string;

@@ -25,6 +25,7 @@ describe("turri capture", () => {
       codebase: join(cwd, "..", "app"),
     });
     expect(captureArgs(["--into=out"], cwd)).toMatchObject({ args: ["-p", "/capture --into out"] });
+    expect(captureArgs(["--skip-capture-conformance"], cwd)).toMatchObject({ args: ["-p", "/capture", "--skip-capture-conformance"] });
   });
 
   it("says the words for a chat in the codebase's own project - no path, the guide from there - and none with --into", () => {
@@ -36,6 +37,13 @@ describe("turri capture", () => {
     expect(inProject(["./my-app", "the", "billing", "functionality", "--guide", "g.md"])).toEqual(["-p", `/capture the billing functionality --guide ${join("..", "..", "g.md")}`]);
     // Words whose first reads as a path: the codebase said first, from the project.
     expect(inProject(["./my-app", "src/billing", "and", "invoices"])).toEqual(["-p", "/capture .. src/billing and invoices"]);
+    // A subfolder inside an owning codebase (e.g. `turri capture my-app/src/sp_ui/sandworm`): passed as a piece of the owning codebase.
+    mkdirSync(join(cwd, "my-app", "src", "sp_ui", "sandworm"), { recursive: true });
+    const sub = captureArgs(["my-app/src/sp_ui/sandworm"], cwd);
+    expect("inProject" in sub ? sub.inProject?.(join(cwd, "my-app", "plain"), join(cwd, "my-app")) : undefined).toEqual([
+      "-p",
+      "/capture .. src/sp_ui/sandworm",
+    ]);
     expect(inProject(["my-app", "--into", "out"])).toBeUndefined();
     expect(captureArgs(["my-app"], cwd)).toMatchObject({ codebase: join(cwd, "my-app") });
   });

@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import { type Component, type OverlayHandle, isKeyRelease, isKeyRepeat, matchesKey } from "@earendil-works/pi-tui";
-import type { Frontend, Job, MarkedPage } from "@turri-dev/core";
+import type { Frontend, Job, MarkedPage, SubagentRun } from "@turri-dev/core";
 import { plainPaint, brandNeon } from "./regenerate/plain-palette.ts";
 import { clickToFocus, dockedWidth, narrowChat, shade, shadeChat } from "./regenerate/panel-dock.ts";
 import { paddedColumns, paddedRows, SCREEN_PADDING } from "./screen-padding.ts";
@@ -8,6 +8,7 @@ import { createSidePanel } from "./regenerate/side-panel.ts";
 import { createSpecMapState, type SpecMapState } from "./regenerate/spec-map-view.ts";
 import { notificationView, type NotificationsSource } from "./terminal-notifications.ts";
 import { createJobsTreeState, selectJob } from "./regenerate/jobs-tree.ts";
+import { createSubagentsTreeState, selectSubagent } from "./regenerate/subagents-tree.ts";
 import { QuestionDialog } from "./question-dialog.ts";
 import { buttonLabel, terminalPointer } from "./pointer-hover.ts";
 import { PANEL_KEY } from "./terminal-marks.ts";
@@ -145,6 +146,8 @@ export interface SidePanelHost {
   open(ui: ExtensionUIContext, view?: SpecMapState["view"], placement?: "beside"): void;
   /** Opened on a pulse, in the pulse list. */
   openOn(ui: ExtensionUIContext, pulse: string): void;
+  /** Opened on a sub-agent, in the sub-agents list. */
+  openOnSubagent?(ui: ExtensionUIContext, subagent: string): void;
   /** Open beside the chat on regen, or closed when it is open: the tabs' ***plain button. */
   toggle(ui: ExtensionUIContext): void;
   /** Drawing a regeneration under way: the tabs' spinner. */
@@ -161,6 +164,8 @@ export interface SidePanelHost {
 export interface PanelSource extends NotificationsSource {
   /** The pulses planned, then every pulse this session ran. */
   jobs(): Job[];
+  /** Every sub-agent this session queued, ran or finished. */
+  subagents(): SubagentRun[];
   /** The spec map, its items marked, as the session last sent it. */
   map(): MarkedPage[];
   /** The spec map's files read again: they may have changed while the panel was closed. */
@@ -178,6 +183,10 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
       if (selectJob(session.jobs(), jobsTree, pulse)) mapState.view = "pulses";
       openPanel(ui);
     },
+    openOnSubagent: (ui, subagent) => {
+      if (selectSubagent(session.subagents(), subagentsTree, subagent)) mapState.view = "subagents";
+      openPanel(ui);
+    },
     toggle: (ui) => (self.visible() ? self.close() : openPanel(ui, "map")),
     busy: () => session.busy(),
     visible: () => panel !== undefined && panel.handle?.isHidden() !== true,
@@ -191,8 +200,9 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
   let panelTerminal: { columns: number } | undefined;
   /** The columns the panel takes beside the chat - 0 over the whole screen, or when the terminal is too narrow to share. */
   const panelBeside = (): number => (panelDocked && panelTerminal !== undefined ? dockedWidth(paddedColumns(panelTerminal.columns)) : 0);
-  // What is open in the pulse list and the map, and where their cursors are: the conversation's, as left each time it opens.
+  // What is open in the pulse list, sub-agents list and the map, and where their cursors are: the conversation's, as left each time it opens.
   const jobsTree = createJobsTreeState();
+  const subagentsTree = createSubagentsTreeState();
   // Earlier sessions' pulses, from the ledger: read as the panel first shows them - they do not change while this one runs.
   let earlier: Job[] | undefined;
   const earlierJobs = (): Job[] => {
@@ -296,6 +306,8 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
           jobs: () => session.jobs(),
           earlier: earlierJobs,
           tree: jobsTree,
+          subagents: () => session.subagents(),
+          subagentsTree,
           map: () => session.map(),
           mapState,
           rows: () => paddedRows(tui.terminal.rows),

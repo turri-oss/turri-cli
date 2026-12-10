@@ -134,6 +134,8 @@ const USAGE = [
   `  ${"options".padEnd(12)} --harness-model <m>  the model you chat with   --coding-model <m>  the model that writes the code`,
   `  ${"".padEnd(12)} --debug  keep what turri writes for debugging it - agents' logs and sessions - as debug: true does`,
   `  ${"".padEnd(12)} --in-place  build into the codebase turri is started in (build-into: ..), on the code there - by default its project regenerates in plain/plain_modules/`,
+  `  ${"".padEnd(12)} --skip-capture-conformance  skip writing test reqs, testing scenarios and the conformance testing script during /capture`,
+  `  ${"".padEnd(12)} --pulse-per-module  regenerate each module in one whole pulse, skipping the planner (pulse-mode: module)`,
   `  ${"".padEnd(12)} --use-theme <t>  another theme than turri-dark - and every option of pi's own`,
   "",
   ...Object.entries(COMMANDS).map(([name, { blurb }]) => `  ${name.padEnd(12)} ${blurb}`),
@@ -205,8 +207,17 @@ if (command === "capture") {
   // kind, is captured from here.
   if (run.inProject !== undefined) {
     const { openProject } = await import("@turri-dev/core/project");
-    const opened = await openProject(run.codebase, openOptions());
-    const there = (opened.found === "set-up" || opened.found === "plain-folder") && opened.codebase === run.codebase ? run.inProject(opened.dir) : undefined;
+    const captureOverrides = {
+      ...(rest.includes("--skip-capture-conformance") ? { captureConformance: false } : {}),
+      ...(rest.includes("--pulse-per-module") ? { pulseMode: "module" as const } : {}),
+    };
+    const opened = await openProject(run.codebase, openOptions(process.env, captureOverrides));
+    const there =
+      (opened.found === "set-up" || opened.found === "plain-folder") && opened.codebase === run.codebase
+        ? run.inProject(opened.dir)
+        : opened.found === "built-into" && opened.codebase !== undefined
+          ? run.inProject(opened.dir, opened.codebase)
+          : undefined;
     if (there !== undefined) {
       if (opened.note !== undefined) console.error(opened.note);
       chat(there, { cwd: opened.dir });

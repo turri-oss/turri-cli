@@ -68,6 +68,11 @@ export function configKeyOptions(options: Record<string, string | undefined>, ta
   };
   const review = flag("review");
   const mutationTesting = flag("mutation-testing");
+  const pulseModeValue = optionValue(options, "pulse-mode");
+  if (pulseModeValue !== undefined && pulseModeValue !== "auto" && pulseModeValue !== "module") {
+    failOption(`--pulse-mode takes auto or module, not ${pulseModeValue}`);
+  }
+  const pulseMode = options["pulse-per-module"] !== undefined ? ("module" as const) : (pulseModeValue as "auto" | "module" | undefined);
   const model = (name: string, key: "harnessModel" | "codingModel" | "judgeModel") => {
     const spec = optionValue(options, name);
     return spec !== undefined ? { [key]: spec } : {};
@@ -78,6 +83,7 @@ export function configKeyOptions(options: Record<string, string | undefined>, ta
     ...model("judge-model", "judgeModel"),
     ...(review !== undefined ? { review } : {}),
     ...(mutationTesting !== undefined ? { mutationTesting } : {}),
+    ...(pulseMode !== undefined ? { pulseMode } : {}),
   };
 }
 

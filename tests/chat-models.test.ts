@@ -8,6 +8,9 @@ describe("the two models of turri", () => {
       overrides: { codingModel: "google/gemini-3.1-flash" },
     });
     expect(chatModels(["--harness-model=openai/gpt-5.5"])).toEqual({ piArgs: [], overrides: { harnessModel: "openai/gpt-5.5" } });
+    expect(chatModels(["--skip-capture-conformance", "-c"])).toEqual({ piArgs: ["-c"], overrides: { captureConformance: false } });
+    expect(chatModels(["--pulse-per-module", "-c"])).toEqual({ piArgs: ["-c"], overrides: { pulseMode: "module" } });
+    expect(chatModels(["--pulse-mode=module"])).toEqual({ piArgs: [], overrides: { pulseMode: "module" } });
     expect(chatModels([])).toEqual({ piArgs: [], overrides: {} });
   });
 

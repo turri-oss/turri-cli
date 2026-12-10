@@ -9,7 +9,7 @@ import { relative, resolve, sep } from "node:path";
  */
 
 export const CAPTURE_USAGE = [
-  "usage: turri capture [path] [what to capture...] [--guide <file>] [--into <folder>] [--in-place] [--harness-model <m>] [--coding-model <m>]",
+  "usage: turri capture [path] [what to capture...] [--guide <file>] [--into <folder>] [--in-place] [--skip-capture-conformance] [--harness-model <m>] [--coding-model <m>]",
   "",
   "Capture the codebase at path (the current folder by default) into ***plain, in its project in <path>/plain - set up",
   "there captured from the codebase (capture-from: ..) when it has none, as turri there would, its code regenerated in",
@@ -31,6 +31,7 @@ export const CAPTURE_USAGE = [
   "                       what to leave out, the order to go in",
   "  --into <folder>      where the ***plain goes, instead of <path>/plain",
   "  --in-place           the codebase's project builds into it (build-into: ..), its code regenerated there",
+  "  --skip-capture-conformance  skip writing test reqs, testing scenarios and the conformance testing script",
   "  --harness-model <m>  the model the chat's agent and its writers write on, and the captured project's harness model",
   "  --coding-model <m>   the captured project's coding model, the one its code is regenerated on",
 ].join("\n");
@@ -80,6 +81,8 @@ export function captureArgs(args: string[], cwd: string = process.cwd()): Captur
       if (MODEL_OPTIONS.includes(name)) models.push(name, value);
       else if (given[name] !== undefined) return { problem: `${name} is given twice.` };
       else given[name] = value;
+    } else if (arg === "--skip-capture-conformance" || arg === "--pulse-per-module") {
+      if (!models.includes(arg)) models.push(arg);
     } else if (arg.startsWith("-")) {
       return { problem: `unknown option: ${arg}` };
     } else {
@@ -106,11 +109,23 @@ export function captureArgs(args: string[], cwd: string = process.cwd()): Captur
     codebase: folder,
     ...(given["--into"] === undefined
       ? {
-          inProject: (projectDir: string) => {
+          inProject: (projectDir: string, owningCodebase?: string) => {
             // From the project: the codebase is the folder it builds into, said only before words whose first reads as a path.
+            // When `folder` is a subfolder inside `owningCodebase` (e.g. `turri capture src/sp_ui/sandworm`), pass that subfolder as the piece.
             const guide = given["--guide"] !== undefined ? relative(projectDir, resolve(cwd, given["--guide"])) : undefined;
             if (guide !== undefined && /\s/.test(guide)) return undefined;
-            const words = ["/capture", ...(what !== "" && writtenAsPath(what.split(/\s+/)[0]!) ? [".."] : []), ...(what !== "" ? [what] : []), ...(guide !== undefined ? ["--guide", guide] : [])];
+            const sub =
+              owningCodebase !== undefined && resolve(owningCodebase) !== folder
+                ? relative(owningCodebase, folder).split(sep).join("/")
+                : "";
+            if (/\s/.test(sub)) return undefined;
+            const piece = [sub, what].filter((part) => part !== "").join(" ");
+            const words = [
+              "/capture",
+              ...(piece !== "" && writtenAsPath(piece.split(/\s+/)[0]!) ? [".."] : []),
+              ...(piece !== "" ? [piece] : []),
+              ...(guide !== undefined ? ["--guide", guide] : []),
+            ];
             return ["-p", words.join(" "), ...models];
           },
         }
@@ -128,5 +143,5 @@ export interface CaptureRun {
    * The chat's arguments for a chat in the codebase's own project - none with --into, which names where the ***plain goes;
    * none from there when the guide's path from the project holds a space.
    */
-  inProject?: (projectDir: string) => string[] | undefined;
+  inProject?: (projectDir: string, owningCodebase?: string) => string[] | undefined;
 }
