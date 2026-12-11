@@ -33,17 +33,15 @@ turri doctor
 **turri** uses a capable model to define the system and plan the work, and a smaller, cheaper model to write the code. It supports any model provider available through [pi](https://pi.dev/), and some subscriptions too.
 
 ```bash
-mkdir my-project && cd my-project
-turri login
+turri login --global
 ```
 
-Choose your model provider, and sign in to it there and then - with your account or an API key. `/login` in the chat does the same once **turri** has started.
-
-`turri login --global` writes the same into `~/.turri/config.turri.yaml` instead: **turri** reads it under every project's `config.turri.yaml`, and a project's own file overrides any key of it. With it written once, start `turri` anywhere - in a codebase of yours it sets the project up in `plain/` inside it, building on the code there, and runs there ([where turri opens](docs/using.md#where-turri-opens)).
+Choose your model provider, and sign in to it there and then - with your account or an API key. `--global` writes `~/.turri/config.turri.yaml` once so you can start `turri` in any folder (`turri login` configures a single project instead, and `/login` does the same from the chat).
 
 ### Build your first app
 
 ```bash
+mkdir my-project && cd my-project
 turri
 ```
 
@@ -54,6 +52,32 @@ Then simply describe what you want:
 **turri** captures your intent in [\*\*\*plain](https://plainlang.org/), generates the code, and validates it against the system definition.
 
 As your requirements evolve, just describe the changes. **turri** updates the system definition and regenerates the affected code.
+
+### Use an existing codebase
+
+Start `turri` inside an existing repository to set up a \*\*\*plain project in `./plain` (regenerating standalone into `plain/plain_modules/`, leaving your codebase untouched):
+
+```bash
+cd my-app
+turri
+```
+
+Then capture it in the chat:
+
+```text
+/capture                                  # capture the whole codebase
+/capture --guide capture-guide.md         # capture following your guide
+/capture the billing functionality        # capture only a part of the codebase
+```
+
+To regenerate directly into the existing codebase instead, start with `--in-place` and use the same `/capture` options (or describe a new feature right away):
+
+```bash
+cd my-app
+turri --in-place
+```
+
+See [Existing codebases](docs/existing-codebases.md) for the full guide and workflows.
 
 ### Other ways to run turri
 
@@ -143,7 +167,7 @@ That is what regenerative software asks of software, and what **turri** does:
 | Every cell can become another, and it is still the same jellyfish. | Every line of code can be replaced, and it is still the same software - because what it is never lived in the code. |
 | It can do it again and again, for as long as it lives. | The code can be regenerated whenever \*\*\*plain changes or a model gets better, for as long as \*\*\*plain is kept. |
 
-So the tools speak its language: **`regenerate`** regenerates the code from \*\*\*plain as it is now - or the functionalities you name, though nothing changed, or all of it from scratch - **`drift`** says how far the code has moved from it, and **`/lineage`** shows every generation of a module and what each was regenerated from.
+So the tools speak its language: **`capture`** distils existing code into \*\*\*plain, **`regenerate`** regenerates the code from \*\*\*plain as it is now - or the functionalities you name, though nothing changed, or all of it from scratch - **`drift`** says how far the code has moved from it, and **`/lineage`** shows every generation of a module and what each was regenerated from.
 
 ## Models
 
@@ -179,6 +203,7 @@ In a new project **turri** starts it itself, without asking how: it chooses the 
 - **`/btw <question>`** asks turri something on the side - answered at once, even while a question waits for you (typed as the answer, under "Something else…"), and left out of the conversation;
 - **`/settings`** changes any setting of the project's `config.turri.yaml` - the models, review, how many pulses at once - and says when it takes effect: now, at your next message, or at the next pulse. No restart: `/settings review false`, or `/settings` alone to pick from the list - [pi](https://pi.dev)'s own settings the last entry. Or just ask: "regenerate with gpt 5.5 from now on";
 - **`/sentinel`** says whether the sentinel checks every pulse that finishes: `ask` (you are asked before it first opens), `on` or `off`;
+- **`/capture`** captures an existing codebase - whole, or the piece you describe - into \*\*\*plain (see [Existing codebases](docs/existing-codebases.md));
 - **`/login`** chooses the project's models and signs in to them, as `turri login` does - `/login <provider>` signs in to one;
 
 Other things to ask for:
@@ -194,10 +219,11 @@ The last one holds for the rest of the session; the model can be chosen separate
 Without a conversation, the same work is on the command line:
 
 ```bash
-turri parse app.plain    # parse ***plain, its syntax and structure - no model, no API key
-turri drift app.plain       # what is left to regenerate - starts nothing
-turri regenerate app.plain      # regenerate the code from ***plain: planned into jobs, run until it is done
-turri regenerate app.plain app:add-task    # regenerate one functional spec again, changed or not
+turri parse app.plain                        # parse ***plain, its syntax and structure - no model, no API key
+turri drift app.plain                        # what is left to regenerate - starts nothing
+turri regenerate app.plain                   # regenerate the code from ***plain: planned into jobs, run until it is done
+turri regenerate app.plain app:add-task      # regenerate one functional spec again, changed or not
+turri capture ./my-app                       # capture an existing codebase (or a piece of it) into ***plain unattended
 ```
 
 More: [using **turri**](docs/using.md); to regenerate \*\*\*plain overnight, see [running unattended](docs/headless.md).
@@ -213,7 +239,8 @@ Start at the [documentation index](docs/README.md), or go straight to a page:
 | [Using **turri**](docs/using.md) | the conversation, skills, tools, pulses and regen, choosing models, the command line |
 | [The project config](docs/config.md) | `config.turri.yaml` and a module's own `config.turri.<module>.yaml`: every key, models and their inheritance, conformance, the testing scripts, which file builds a module, the old `config.yaml` |
 | [Launch](docs/launch.md) | trying what is built: a commit in `dist/<module>`, started on your machine in the background - after every pulse too - nothing installed without asking |
-| [Capture](docs/capture.md) | an existing codebase, whole or piece by piece, captured into \*\*\*plain by the chat's agent with sub-agents - to work on from then on instead of the code |
+| [Existing codebases](docs/existing-codebases.md) | capturing a whole codebase or a single feature, building into an existing repository (`--in-place`), and regenerating captured features in place |
+| [Capture](docs/capture.md) | how capture maps code, coordinates sub-agents, checks coverage, and writes \*\*\*plain |
 | [Running unattended](docs/headless.md) | regenerating \*\*\*plain overnight or in CI: the command, keeping it running, the results, resuming, rebuilding one functionality |
 | [Authoring \*\*\*plain](docs/authoring-plain.md) | what \*\*\*plain is made of, the authoring rules, the skills that write and fix it, checking it |
 | [Regenerating](docs/regenerating.md) | what each build does and in which order: functionalities, modules, regeneration, changes to \*\*\*plain, conformance and acceptance tests, working notes, what the code is built from |
