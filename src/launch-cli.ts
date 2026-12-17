@@ -6,7 +6,7 @@ import { c } from "./module-report.ts";
 
 const USAGE = `usage: turri launch [file.plain] [options]
 
-Launches the module on top of the spec's requires chain, which holds the code of the ones below, and
+Launches the module on top of the spec's base chain, which holds the code of the ones below, and
 has an agent start it here, on this machine. The module's code, as its last commit has it, always
 goes in dist/<module> first. The agent looks for guidance on how this project launches it - what
 --guidance says, the project's AGENTS.md - and follows it from there when there is some: an

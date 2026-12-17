@@ -18,12 +18,12 @@ afterEach(() => {
 /** A functional spec's func-id: its first two words - "App one, changed." is still `app-one`. */
 const idOf = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 2).join("-");
 
-/** A spec of its own functional specs, requiring another or not. */
-function spec(name: string, specs: string[], requires?: string): string {
+/** A spec of its own functional specs, building on a base module or not. */
+function spec(name: string, specs: string[], base?: string): string {
   const file = join(dir, `${name}.plain`);
   writeFileSync(
     file,
-    `${requires !== undefined ? `---\nrequires:\n  - ${requires}\n---\n\n` : ""}***implementation reqs***\n\n- Python.\n\n***functional specs***\n\n${specs.map((text) => `# ${idOf(text)}\n${text}`).join("\n\n")}\n`,
+    `${base !== undefined ? `---\nbase:\n  - ${base}\n---\n\n` : ""}***implementation reqs***\n\n- Python.\n\n***functional specs***\n\n${specs.map((text) => `# ${idOf(text)}\n${text}`).join("\n\n")}\n`,
   );
   return file;
 }

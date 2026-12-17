@@ -42,7 +42,7 @@ describe("***plain in the chat's code blocks", () => {
   it("knows a fence with no language as ***plain by a section's header in it", () => {
     highlightPlainCodeBlocks(() => ({ appearance: "dark", getColorMode: () => "truecolor" }));
     expect(markdown("```\n***functional specs***\n\n# add-note\nA :User: can add a :Note:.\n```").render(80).join("\n")).toContain(SECTION_PINK);
-    expect(isPlainBlock(undefined, "---\nimport:\n  - shared\n---\n\n***functional specs***\n")).toBe(true);
+    expect(isPlainBlock(undefined, "---\nimports:\n  - shared\n---\n\n***functional specs***\n")).toBe(true);
     expect(isPlainBlock("", "just some ***bold italics*** in text")).toBe(false);
     expect(isPlainBlock("markdown", "***functional specs***")).toBe(false);
   });

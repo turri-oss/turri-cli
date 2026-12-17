@@ -363,7 +363,7 @@ function importSummary(items: MarkedItem[]): string {
 
 /**
  * The rows of the module shown, top to bottom: its own items, then the files it imports, a block each under their
- * heading, closed until opened. The modules it requires are tabs of their own.
+ * heading, closed until opened. Its base modules are tabs of their own.
  */
 export function specMapRows(pages: MarkedPage[], state: SpecMapState): MapRow[] {
   const reveal = state.reveal;

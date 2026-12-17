@@ -4,7 +4,7 @@ import { headlessOptions, runLoop } from "./loop-cli.ts";
 
 const USAGE = `usage: turri regenerate [file.plain] [module:func-id ...] [options]
 
-Regenerates the module's code from its spec as it is now, and everything it requires, bottom first, as
+Regenerates the module's code from its spec as it is now, and every base module in its chain, bottom first, as
 the chat does: what is left to regenerate - from what each module's code was regenerated from to its
 spec now - is planned into jobs, and they run one after the other until the code is regenerated from
 the spec, then the conformance tests of every functional spec with scenarios whose tests are behind. Then it says
@@ -19,10 +19,10 @@ for every functional spec's scenarios.
 
   --dry-run                look ahead: plan the work as regenerate would and print the prompt of each codebase's
                            next pulse, starting nothing and changing no code or tests
-  --start-over             start over, without asking, a codebase regenerated without a module it now requires -
+  --start-over             start over, without asking, a codebase regenerated without a base module it now builds on -
                            with no terminal to ask and without it, the run stops there
   --from-scratch           delete the module's code and conformance tests (its lineage keeps them) and regenerate all of it
-  --from-scratch-chain     the same for every module of its requires chain, built again from the bottom - after
+  --from-scratch-chain     the same for every module of its base chain, built again from the bottom - after
                            modules were split or moved
   --pulse-per-module       regenerate each module in one whole pulse, skipping the planner (as pulse-mode: module)
   --pulse-mode <auto|module>
@@ -35,7 +35,7 @@ for every functional spec's scenarios.
                            its mutation-testing: whether the coding agent and the reviewer can put a bug in the code
                            for one test run (can_it_fail), to see that a test catches it
   --build-dir <dir>        as the run ends, however it ends, export the code there: the furthest-built codebase's
-                           last commit, which holds every module it requires - the folder's contents are replaced
+                           last commit, which holds every base module in its chain - the folder's contents are replaced
   --report <file.json>     write a report of the run there - outcome, usage, pulses, functional specs completed -
                            as it starts, as each pulse ends and as it exits (docs/headless.md)
 

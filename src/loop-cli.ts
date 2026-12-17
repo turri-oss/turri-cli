@@ -88,7 +88,7 @@ function pulseFinished(job: Job, final: boolean): void {
 
 async function runOn(turri: Turri, run: LoopRun, signal: AbortSignal): Promise<number> {
   if (run.work === "preview") return lookAhead(turri, run.plainFile);
-  // A codebase built without a module it now requires is started over only when the person says so: `--start-over`, or
+  // A codebase built without a base module it now builds on is started over only when the person says so: `--start-over`, or
   // asked at the terminal. Said no, the rest of the chain is regenerated and the run ends incomplete; with no terminal,
   // nobody is asked and the run ends there.
   let unasked: StartOverQuestion | undefined;

@@ -58,7 +58,7 @@ try {
   const node = (...args) => execFileSync(process.execPath, args, { cwd: dir, env, encoding: "utf8", timeout: 60_000 });
   const bin = join(dir, "node_modules", "@turri-dev", "cli", "bin", "turri.mjs");
   const run = (...args) => node(bin, ...args);
-  writeFileSync(join(dir, "app.plain"), "---\nimport:\n  - stdlib/cli/go-cobra\n---\n\n***functional specs***\n\n# greet\nSay hello.\n");
+  writeFileSync(join(dir, "app.plain"), "---\nimports:\n  - stdlib/cli/go-cobra\n---\n\n***functional specs***\n\n# greet\nSay hello.\n");
   assert.ok(run("--version").includes(join(dir, "node_modules", "@turri-dev", "cli")));
   assert.ok(JSON.parse(run("parse", "app.plain", "--json"))[0].ok);
   assert.ok(run("drift", "app.plain").includes("app"));

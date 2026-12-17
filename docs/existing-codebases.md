@@ -11,7 +11,7 @@ From there you can choose between two ways to work:
 
 Capture reads an existing codebase and writes down what it does today as \*\*\*plain. First turri maps the repository in seconds with Tree-sitter - sorting code, tests and non-code files, resolving imports, and ordering files by build dependency with no model needed. Then the chat's agent captures the software at the user and interface level, using parallel writer and helper sub-agents on ~1,000-line slices when the repository is large:
 
-- \*\*\*plain modules ordered in a `requires` chain, shared `template/` import modules, and exact public interfaces under `resources/`;
+- \*\*\*plain modules ordered in a `base` chain, shared `template/` import modules, and exact public interfaces under `resources/`;
 - non-code runtime files (templates, prompts, assets, data) copied into `plain/base` (`base-folder: base`);
 - conformance test scenarios checked against a sandboxed copy of the original codebase, plus unit and conformance testing scripts written in `plain/test_scripts/` in the background;
 - a coverage check (`capture_coverage`) ensuring no code is silently dropped, and a report in `plain/.turri/capture/report.md`.
@@ -55,7 +55,7 @@ turri capture the billing functionality --guide billing.md
 turri capture ./my-app the billing functionality
 ```
 
-- **Each piece builds on the ones before.** Its modules continue their `requires` chain without recapturing what is already covered.
+- **Each piece builds on the ones before.** Its modules continue their `base` chain without recapturing what is already covered.
 - **Unmentioned code waits.** Everything outside the piece is left for future pieces - or never captured at all when you only want \*\*\*plain for one subsystem.
 - **Continue from `plain/`.** Once inside `plain/`, `/capture <next piece>` continues capturing from the parent codebase without switching directories.
 

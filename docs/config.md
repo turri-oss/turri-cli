@@ -47,7 +47,7 @@ When it is read:
 
 ## Changing it from the chat
 
-`/settings` changes any key in the chat, and writes it into the `config.turri.yaml` of the folder turri was started in - its comments, and the commented-out examples, kept. Alone, it lists every key with what it is now, and asks for the value of the one you pick the way the key takes it: `true` or `false`, one of its words, a number from a few offered or typed, a model from those this machine can reach and then how hard it thinks, a script or a `.plain` file the project has, rules ticked on and off. `/settings review` asks for review's value; `/settings review false` sets it, and `/settings review unset` takes it out, back to its default. Completion offers the keys, then each one's values. Each role's model and turn limit is `models.<role>` and `models.<role>.turn-limit` - `models.coding`, `models.planner.turn-limit`. It takes [pi](https://pi.dev)'s own `/settings` over: pi's menu - the theme, the editor, how the chat is shown - is the last entry of its list.
+`/settings` changes any key in the chat, and writes it into the `config.turri.yaml` of the folder turri was started in - or, with `--global` (`/settings --global`, `/settings --global review false`), into your global `~/.turri/config.turri.yaml` (every key but `module`, which is a project's; when this project's `config.turri.yaml` sets the key too, it says so and how to unset it here) - its comments, and the commented-out examples, kept. Alone, it lists every key with what it is now, and asks for the value of the one you pick the way the key takes it: `true` or `false`, one of its words, a number from a few offered or typed, a model from those this machine can reach and then how hard it thinks, a script or a `.plain` file the project has, rules ticked on and off. `/settings review` asks for review's value; `/settings review false` sets it, and `/settings review unset` takes it out, back to its default. Completion offers the keys (and `--global`), then each one's values. Each role's model and turn limit is `models.<role>` and `models.<role>.turn-limit` - `models.coding`, `models.planner.turn-limit`. It takes [pi](https://pi.dev)'s own `/settings` over: pi's menu - the theme, the editor, how the chat is shown - is the last entry of its list.
 
 You can ask the chat too - "regenerate with gpt 5.5 from now on" - and its `settings` tool writes `coding-model` for you, the model checked as it is written, by the name you said: one that fits several models, or none signed in, comes back to you as a question instead. It writes into `config.turri.yaml`, or a module's own file (see [a module's own config](#a-modules-own-config)), and says what it set and when it takes effect. It changes a setting only when you ask, and some it never changes, whatever you ask - they are yours, with `/settings`:
 
@@ -82,7 +82,7 @@ A coding model given for this session with `--coding-model` gives way to one set
 module: app.plain                    # what to build when no .plain file is named
 conformance-tests: false             # whether functional specs are conformance tested - false: none (default: false)
 test-dir: tests                      # the test plain files, a folder per module (default: tests)
-base-folder: existing-app            # what a codebase that requires no module starts from (default: nothing)
+base-folder: existing-app            # what a codebase with no base module starts from (default: nothing)
 harness-model:                       # the model you chat with
   model: anthropic/claude-opus-5-5
   thinking: high
@@ -164,7 +164,7 @@ The thinking level reaches the model as each provider takes it. OpenAI's models 
 
 ## How many jobs at once
 
-Jobs on the same module, or on modules of one `requires` chain, always run one after another. Modules that share nothing - a backend, a frontend, a worker, ten of them - build side by side, each pulse's builds and tests running on this machine beside your own work. So the chat runs at most `parallel-jobs` jobs at once; a job whose turn has come waits for a free slot past that, and its line says so. Unset, it is half this machine's cores, at least one and at most four. The config is the only place it is set. It is the project's alone, never read from a module's file.
+Jobs on the same module, or on modules of one `base` chain, always run one after another. Modules that share nothing - a backend, a frontend, a worker, ten of them - build side by side, each pulse's builds and tests running on this machine beside your own work. So the chat runs at most `parallel-jobs` jobs at once; a job whose turn has come waits for a free slot past that, and its line says so. Unset, it is half this machine's cores, at least one and at most four. The config is the only place it is set. It is the project's alone, never read from a module's file.
 
 The testing scripts all run on this machine, each on a copy of its module's code, so they never share files - but they do share its network: two modules whose conformance scripts start a server on the same port collide when they run at once. Give each its own.
 
@@ -204,11 +204,11 @@ On, what is tested is the functional specs with scenarios - the conformance and 
 
 A build needs a unit testing script - and, with conformance on, a conformance testing script - to decide when it is done. They are looked for at the project root, in this order:
 
-1. named in the config - the module's own file first (or the one of a module it requires), then `config.turri.yaml` - by path from the root;
+1. named in the config - the module's own file first (or the one of a base module), then `config.turri.yaml` - by path from the root;
 2. the one `run_unittests*.sh` / `run_conformance_tests*.sh` in the project root;
 3. the one of each in `test_scripts/`.
 
-Where modules have files of their own, a module with none - nor any module it requires - never takes a script one of those files names from 2 or 3: it is another module's, of another stack. It waits for one of its own instead, saying which file names which.
+Where modules have files of their own, a module with none - nor any of its base modules - never takes a script one of those files names from 2 or 3: it is another module's, of another stack. It waits for one of its own instead, saying which file names which.
 
 The optional prepare script - `prepare-environment-script:`, else the one `prepare_environment*.sh` - is looked for the same way, and run on the build before the conformance testing script.
 
@@ -255,10 +255,10 @@ One project can hold parts that share nothing but a common module - a Python bac
 config.turri.yaml            # the project's: harness-model, coding-model, review
 config.turri.backend.yaml    # backend.plain's: its testing scripts
 config.turri.frontend.yaml   # frontend.plain's: its testing scripts, and a coding model of its own
-backend.plain                # import: [base, python_fastapi_template]
-backend_auth.plain           # requires: [backend] - built with config.turri.backend.yaml too
-frontend.plain               # import: [base, react_vite_template]
-template/                    # base.plain, python_fastapi_template.plain, react_vite_template.plain
+backend.plain                # imports: [shared, python_fastapi_template]
+backend_auth.plain           # base: [backend] - built with config.turri.backend.yaml too
+frontend.plain               # imports: [shared, react_vite_template]
+template/                    # shared.plain, python_fastapi_template.plain, react_vite_template.plain
 test_scripts/                # both modules' scripts
 ```
 
@@ -274,14 +274,14 @@ Nobody chooses which file builds a module: turri works it out from the module, t
 
 1. **`config.turri.yaml`**, by default.
 2. **The module's own file**, `config.turri.<module>.yaml`, laid over it.
-3. **The file of a module it requires**, when it has none of its own - all the way down its `requires` chain. A module is built on the code of those it requires, in one codebase, with their testing scripts: `backend_auth.plain` is built with `config.turri.backend.yaml`, and so is every module built on it that has no file of its own. Only `requires` counts, not `import`.
-4. **An error**, when two modules it requires have a file of their own and it has none: which one builds it cannot be told. `turri parse` says so, and `regenerate` and `conform` refuse it - give the module its own file, or keep one of theirs.
+3. **The file of a base module**, when it has none of its own - all the way down its `base` chain. A module is built on the code of its base modules, in one codebase, with their testing scripts: `backend_auth.plain` is built with `config.turri.backend.yaml`, and so is every module built on it that has no file of its own. Only `base` counts, not `imports`.
+4. **An error**, when two base modules have a file of their own and it has none: which one builds it cannot be told. `turri parse` says so, and `regenerate` and `conform` refuse it - give the module its own file, or keep one of theirs.
 
 How a module's config is made:
 
 - **Laid over `config.turri.yaml`, key by key.** What the module's file gives wins; what it leaves out is the project's. A model it names takes what it leaves out from the project's same model - above, `frontend.plain` regenerates on the project's coding model, thinking `high`.
 - **Pinned to each pulse.** A pulse runs with the config it was planned with - its test runs, the scripts found, its agents - and a pulse waiting for a free slot keeps the one it was queued with. A module is looked at again each time it is asked for or its \*\*\*plain changes: a file added since is used from its next pulse. What `regenerate` says back names the file each module is built with, and so does a pulse's report.
-- **Refused when that cannot build.** In a project where modules have files of their own, a module with none - and none among the modules it requires - is refused before anything is planned when `config.turri.yaml` alone names no unit testing script: every pulse would stop for want of one. The refusal names the modules' files and the script each names. Give the module a file of its own - the chat's `settings` tool writes one, with `module` - or name the script in `config.turri.yaml`.
+- **Refused when that cannot build.** In a project where modules have files of their own, a module with none - and none among its base modules - is refused before anything is planned when `config.turri.yaml` alone names no unit testing script: every pulse would stop for want of one. The refusal names the modules' files and the script each names. Give the module a file of its own - the chat's `settings` tool writes one, with `module` - or name the script in `config.turri.yaml`.
 - **The project's alone.** `module:`, `harness-model:`, `parallel-jobs:`, `rules-off:`, `compact-at:`, `ledger-keep:`, `debug:` and `cache-keep:` are read only from `config.turri.yaml` - there is one conversation, one module built when none is named, one machine. `agent-env:` and `toolchains:` in a module's file add to the project's.
 
 The chat is told each module's file and the modules it builds. The skills that write testing scripts put each module's scripts in its own file once a project has two, named after the module at the bottom of its chain.

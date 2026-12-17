@@ -15,7 +15,7 @@ again: deleted and written anew from its scenarios, its code untouched.
   --one-by-one             a pulse a functional spec instead
   --from-scratch           take out the tests folder where the module's code lives - the tip of its chain - (its
                            lineage keeps it) and write the tests again, starting from a copy of the tests of the
-                           module the tip requires; the code untouched
+                           tip's base module; the code untouched
   --from-scratch-chain     the same, starting from nothing: every functional spec of the chain's tests written again
   --harness-model <p/id>   config.turri.yaml's harness-model for this run: the planner, a diagnosis
   --coding-model <p/id>    its coding-model, --model too: the agents that build
