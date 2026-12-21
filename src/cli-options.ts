@@ -74,8 +74,8 @@ export function configKeyOptions(options: Record<string, string | undefined>, ta
   }
   const pulseMode = options["pulse-per-module"] !== undefined ? ("module" as const) : (pulseModeValue as "auto" | "module" | undefined);
   const model = (name: string, key: "harnessModel" | "codingModel" | "judgeModel") => {
-    const spec = optionValue(options, name);
-    return spec !== undefined ? { [key]: spec } : {};
+    const value = optionValue(options, name);
+    return value !== undefined ? { [key]: value } : {};
   };
   return {
     ...model("harness-model", "harnessModel"),

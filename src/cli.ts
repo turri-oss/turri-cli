@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One entry point, so the tools can be used from wherever the specification lives.
+ * One entry point, so the tools can be used from wherever the memento lives.
  *
  * Paths are resolved against the current working directory, and a .plain file's linked
  * resources are too - so the intended use is to `cd` to the module and name the file,
@@ -91,8 +91,8 @@ function chat(args: string[], options: { cwd?: string } = {}): never {
 }
 
 const COMMANDS: Record<string, { module: string; blurb: string; args?: string[] }> = {
-  regenerate: { module: "./regenerate-cli.ts", blurb: "regenerate a module and its chain from the spec as it is (with module:func-ids: regenerate those again)" },
-  drift: { module: "./drift-cli.ts", blurb: "what is left to regenerate: how far the code has drifted from its spec" },
+  regenerate: { module: "./regenerate-cli.ts", blurb: "regenerate a module and its chain from the memento as it is (with module:func-ids: regenerate those again)" },
+  drift: { module: "./drift-cli.ts", blurb: "what is left to regenerate: how far the code has drifted from its memento" },
   conform: { module: "./conform-cli.ts", blurb: "write and run a module's conformance tests" },
   parse: { module: "./parse-cli.ts", blurb: "parse ***plain - its syntax and structure, never its code or tests - regenerating nothing" },
   lineage: { module: "./lineage-cli.ts", blurb: "a module's lineage: what was regenerated into it, and when" },
@@ -146,7 +146,7 @@ const USAGE = [
   "Run `turri <command> --help` for that command's options.",
   "",
   "Paths are relative to the current directory. Run turri from the directory holding the",
-  "specification, so that linked resources inside it resolve the way the parser expects.",
+  "memento, so that linked resources inside it resolve the way the parser expects.",
 ].join("\n");
 
 dropNoise();

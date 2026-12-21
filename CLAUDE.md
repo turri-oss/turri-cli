@@ -54,7 +54,7 @@ Run the CLI without a model when possible: parse a small project, inspect its dr
 - The name is always **turri**, lowercase, even at the start of a sentence. \*\*\*plain is written `***plain` (escaped in Markdown).
 - Prose in docs, comments and user-facing strings uses British spelling (behaviour, organised) and a spaced hyphen ` - ` rather than an em dash. Test names are sentences about behaviour (`it("renames a clashing file instead of overwriting it")`).
 - When behaviour changes, update the `docs/` page that describes it in the same change.
-- In turri-core, `genome/rules/turri-regeneration.md` is turri's model of itself for every agent that writes specs: what a spec change regenerates and where, what a coding agent sees, how bad code is fixed. When any of that changes, update the rule in the same change too - a stale one is worse than none, the agents reasoning from it with confidence.
+- In turri-core, `genome/rules/turri-regeneration.md` is turri's model of itself for every agent that writes mementos: what a memento change regenerates and where, what a coding agent sees, how bad code is fixed. When any of that changes, update the rule in the same change too - a stale one is worse than none, the agents reasoning from it with confidence.
 - Commit messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `<type>[optional scope]: <description>`, then an optional body and optional footers, each after a blank line.
   - **type:** `feat` for a new feature, `fix` for a bug fix; otherwise `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `style` or `revert`.
   - **scope:** optional, the part of turri it touches, in parentheses - `feat(stacks):`, `fix(regen):`, `docs(config):`.

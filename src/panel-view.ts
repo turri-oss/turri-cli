@@ -5,7 +5,7 @@ import { plainPaint, brandNeon } from "./regenerate/plain-palette.ts";
 import { clickToFocus, dockedWidth, narrowChat, shade, shadeChat } from "./regenerate/panel-dock.ts";
 import { paddedColumns, paddedRows, SCREEN_PADDING } from "./screen-padding.ts";
 import { createSidePanel } from "./regenerate/side-panel.ts";
-import { createSpecMapState, type SpecMapState } from "./regenerate/spec-map-view.ts";
+import { createMementoMapState, type MementoMapState } from "./regenerate/memento-map-view.ts";
 import { notificationView, type NotificationsSource } from "./terminal-notifications.ts";
 import { createJobsTreeState, selectJob } from "./regenerate/jobs-tree.ts";
 import { createSubagentsTreeState, selectSubagent } from "./regenerate/subagents-tree.ts";
@@ -143,7 +143,7 @@ export function registerNotifications(pi: ExtensionAPI, sidePanel: SidePanelHost
 const WATCH_REDRAW_MS = 500;
 /** The session's side panel: opened from any chat, and the same panel whichever chat is shown. */
 export interface SidePanelHost {
-  open(ui: ExtensionUIContext, view?: SpecMapState["view"], placement?: "beside"): void;
+  open(ui: ExtensionUIContext, view?: MementoMapState["view"], placement?: "beside"): void;
   /** Opened on a pulse, in the pulse list. */
   openOn(ui: ExtensionUIContext, pulse: string): void;
   /** Opened on a sub-agent, in the sub-agents list. */
@@ -160,15 +160,15 @@ export interface SidePanelHost {
   say?: (text: string) => void;
 }
 
-/** What the side panel reads of the session: its pulses, the spec map, earlier sessions' pulses and the inbox. */
+/** What the side panel reads of the session: its pulses, the memento map, earlier sessions' pulses and the inbox. */
 export interface PanelSource extends NotificationsSource {
   /** The pulses planned, then every pulse this session ran. */
   jobs(): Job[];
   /** Every sub-agent this session queued, ran or finished. */
   subagents(): SubagentRun[];
-  /** The spec map, its items marked, as the session last sent it. */
+  /** The memento map, its items marked, as the session last sent it. */
   map(): MarkedPage[];
-  /** The spec map's files read again: they may have changed while the panel was closed. */
+  /** The memento map's files read again: they may have changed while the panel was closed. */
   refreshMap(): void;
   /** Earlier sessions' pulses here, newest runs first, and how many more there are. */
   history(): { jobs: Job[]; more: number };
@@ -216,10 +216,10 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
     }
     return earlier;
   };
-  const mapState = createSpecMapState();
+  const mapState = createMementoMapState();
 
   /** Open the side panel - on the view named, or as it was left. */
-  const openPanel = (ui: ExtensionUIContext, view?: SpecMapState["view"], placement?: "beside") => {
+  const openPanel = (ui: ExtensionUIContext, view?: MementoMapState["view"], placement?: "beside") => {
     const id = needsLooking();
     if (view !== undefined) mapState.view = view;
     // A pulse that failed or stopped since the panel was last opened: opened as it is, it is on that pulse - what went
@@ -330,9 +330,9 @@ export function makePanel(session: PanelSource, needsLooking: () => string | und
             warning: (text) => theme.fg("warning", text),
             added: (text) => theme.fg("toolDiffAdded", text),
             removed: (text) => theme.fg("toolDiffRemoved", text),
-            // A spec diff's ***plain highlighted by turri's grammar, and its added and removed lines filled.
+            // A plain diff's ***plain highlighted by turri's grammar, and its added and removed lines filled.
             diff: plainPaint(theme),
-            // What conformance tests show does what its spec says: neon.
+            // What conformance tests show does what its memento says: neon.
             conforms: brandNeon(theme),
           },
           back,

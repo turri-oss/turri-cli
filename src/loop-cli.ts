@@ -82,8 +82,8 @@ function pulseFinished(job: Job, final: boolean): void {
   const again = !final && job.replacedBy !== undefined ? c.dim(` - run again as ${job.replacedBy}`) : "";
   console.log(`${mark} ${job.id} ${pulseName(job)} - ${job.status}${again}`);
   if (job.status !== "succeeded") console.log(c.dim((job.announce ?? job.report ?? job.error ?? "").trim()));
-  // Its report is not printed when it succeeds, and nobody is asked here: the spec gaps its agents met are said.
-  else for (const gap of job.details?.specGaps ?? []) console.log(c.warning(`  spec gap: ${gap.question}`), c.dim(`Meanwhile: ${gap.assumption}`));
+  // Its report is not printed when it succeeds, and nobody is asked here: the memento gaps its agents met are said.
+  else for (const gap of job.details?.mementoGaps ?? []) console.log(c.warning(`  memento gap: ${gap.question}`), c.dim(`Meanwhile: ${gap.assumption}`));
 }
 
 async function runOn(turri: Turri, run: LoopRun, signal: AbortSignal): Promise<number> {

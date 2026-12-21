@@ -4,17 +4,17 @@ import { headlessOptions, runLoop } from "./loop-cli.ts";
 
 const USAGE = `usage: turri regenerate [file.plain] [module:func-id ...] [options]
 
-Regenerates the module's code from its spec as it is now, and every base module in its chain, bottom first, as
+Regenerates the module's code from its memento as it is now, and every base module in its chain, bottom first, as
 the chat does: what is left to regenerate - from what each module's code was regenerated from to its
-spec now - is planned into jobs, and they run one after the other until the code is regenerated from
-the spec, then the conformance tests of every functional spec with scenarios whose tests are behind. Then it says
-how each went. With functional specs named - each as module:func-id - those are regenerated though their spec did
+memento now - is planned into jobs, and they run one after the other until the code is regenerated from
+the memento, then the conformance tests of every functional spec with scenarios whose tests are behind. Then it says
+how each went. With functional specs named - each as module:func-id - those are regenerated though their memento did
 not change, as regenerate does in the chat with funcIds named: their code taken out and built anew, doing what the
-spec says.
+memento says.
 
 The project's config.turri.yaml, in the current directory, gives the defaults: module (the file to
 build when none is given), coding-model (the agents that build) and harness-model (the planner). It exits
-0 only when every module is complete: regenerated from the spec as it is, and its conformance tests written
+0 only when every module is complete: regenerated from the memento as it is, and its conformance tests written
 for every functional spec's scenarios.
 
   --dry-run                look ahead: plan the work as regenerate would and print the prompt of each codebase's
@@ -44,7 +44,7 @@ for every functional spec's scenarios.
 const { positional, options } = parseArgs(process.argv.slice(2), ["--dry-run", "--start-over", "--from-scratch", "--from-scratch-chain", "--pulse-per-module"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--mutation-testing", "--pulse-mode"]);
 const { report, buildDir, overrides } = headlessOptions(options);
 const named = positional[0] ?? readProjectConfig(process.cwd()).module;
-// Functional specs named after the file: regenerated again though their spec did not change.
+// Functional specs named after the file: regenerated again though their memento did not change.
 const again = positional.slice(1);
 if (!named) {
   console.error(`${USAGE}\n\nNo file given, and ${CONFIG_FILE} names no module.`);

@@ -2,16 +2,16 @@ import { Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi, type 
 import type { Job, MarkedPage, SubagentRun } from "@turri-dev/core";
 import { createJobsTreeState, jobsTreeLines, jobsTreeRows, keepCursorInView, scrollTree, sectionOf, treeKey, type JobsTreeState, type TreeRow } from "./jobs-tree.ts";
 import { createSubagentsTreeState, subagentsTreeKey, subagentsTreeLines, type SubagentTreeRow, type SubagentsTreeState } from "./subagents-tree.ts";
-import { columnHeadings, createSpecMapState, DISCUSS_KEY, legendLines, minimap, shownPage, specMapHeader, specMapLines, switchTab, tabBar, type MapRow, type SpecMapState } from "./spec-map-view.ts";
+import { columnHeadings, createMementoMapState, DISCUSS_KEY, legendLines, minimap, shownPage, mementoMapHeader, mementoMapLines, switchTab, tabBar, type MapRow, type MementoMapState } from "./memento-map-view.ts";
 import type { TranscriptStyle } from "./transcript-view.ts";
 import type { ButtonPaint, PointerHover } from "../pointer-hover.ts";
 import type { notificationView } from "../terminal-notifications.ts";
 
 /**
- * The side panel: the spec and how far the code has been regenerated, beside the conversation rather than instead of
+ * The side panel: the memento and how far the code has been regenerated, beside the conversation rather than instead of
  * it.
  *
- * Two views. The regeneration (spec-map-view.ts), shown first: every item of the spec with where it stands - built,
+ * Two views. The regeneration (memento-map-view.ts), shown first: every item of the memento with where it stands - built,
  * regenerating, planned, waiting, being taken out - under a row for each module, the one in focus open. And the
  * pulses, as a tree - running, queued, finished, a line per pulse and all of what it builds once opened (see
  * jobs-tree.ts). `p` goes from one to the other, the cursor with it: from an item to the pulse that regenerates it, and
@@ -57,7 +57,7 @@ export interface SidePanelOptions {
   /** The sub-agents list's tree - what is open, where the cursor is - kept across openings of the panel. */
   subagentsTree?: SubagentsTreeState;
   /** The regeneration's view - which page, what is open, where the cursor is, which view shows - kept the same way. */
-  mapState?: SpecMapState;
+  mapState?: MementoMapState;
 }
 
 /** The lines drawn last, and what the keys move over. */
@@ -81,14 +81,14 @@ export function createSidePanel(options: SidePanelOptions) {
   /** The tree: kept by the conversation, so it is as it was left when the panel opens again. */
   const tree = options.tree ?? createJobsTreeState();
   const subagentsTree = options.subagentsTree ?? createSubagentsTreeState();
-  const map = options.mapState ?? createSpecMapState();
+  const map = options.mapState ?? createMementoMapState();
   if (options.map === undefined && map.view === "map") map.view = "pulses";
   let drawnTree: Drawn<TreeRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let drawnSubagents: Drawn<SubagentTreeRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let drawnMap: Drawn<MapRow> = { rows: [], rowStarts: [], lineCount: 0 };
   let pages: MarkedPage[] = [];
 
-  type Action = SpecMapState["view"] | "dock" | "close";
+  type Action = MementoMapState["view"] | "dock" | "close";
   type Control = { action: Action; text: string; x: number };
   let pressed: string | undefined;
   // Hit regions for the last frame, in panel-local cells (the dock border is outside them).
@@ -122,7 +122,7 @@ export function createSidePanel(options: SidePanelOptions) {
     const buttons: Control[] = [];
     let x = 0;
     if (options.map) {
-      const labels: [SpecMapState["view"], string][] = [["map", "***plain"], ["pulses", "pulses"]];
+      const labels: [MementoMapState["view"], string][] = [["map", "***plain"], ["pulses", "pulses"]];
       if (options.subagents) {
         const active = options.subagents().filter((run) => run.status === "running" || run.status === "queued").length;
         const suffix = active > 0 ? ` ${active}` : "";
@@ -266,7 +266,7 @@ export function createSidePanel(options: SidePanelOptions) {
     const box = width >= 60 ? legendBox(legendLines(page, style)) : [];
     const room = box.length > 0 ? width - visibleWidth(box[0]!) - 1 : width;
     // The top line whole - it wraps beside the box; the tabs fit themselves, counting what does not fit.
-    const title = [specMapHeader(page, Number.MAX_SAFE_INTEGER, style, waitingNote())];
+    const title = [mementoMapHeader(page, Number.MAX_SAFE_INTEGER, style, waitingNote())];
     if (tabbed) {
       const tabs = tabBar(pages, page, room, style, now);
       const y = headerHeight + wrapTextWithAnsi(title[0]!, room).length;
@@ -278,9 +278,9 @@ export function createSidePanel(options: SidePanelOptions) {
     const bodyHeight = Math.max(3, rows - top.length - 4);
     lastBodyHeight = bodyHeight;
     // A long map has a minimap down its right edge: the content gives it two columns.
-    const first = specMapLines(pages, map, width, style, options.jobs(), now);
+    const first = mementoMapLines(pages, map, width, style, options.jobs(), now);
     const long = first.lines.length > bodyHeight && width > 40;
-    const drawn = long ? specMapLines(pages, map, width - 2, style, options.jobs(), now) : first;
+    const drawn = long ? mementoMapLines(pages, map, width - 2, style, options.jobs(), now) : first;
     drawnMap = { rows: drawn.rows, rowStarts: drawn.rowStarts, lineCount: drawn.lines.length };
     keepCursorInView(map, drawn.rowStarts, drawn.lines.length, bodyHeight);
     const headings = columnHeadings(page, width, style);

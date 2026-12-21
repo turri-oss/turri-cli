@@ -2,6 +2,10 @@
 
 turri regenerates code, and the conformance tests that check it, from \*\*\*plain. This is the language its code, records, docs and rules share.
 
+**Memento**:
+The durable, shared memory of a software project: a connected body of requirements, decisions, constraints and the reasons behind them. Each matters because it changes which implementations are valid. Code is one implementation; the memento defines the set of valid implementations. It stays useful after delivery, so future people and agents can change, maintain or rebuild the software without having to rediscover those decisions. \*\*\*plain is the language turri uses to write it.
+_Avoid_: spec, specification (for the whole memento)
+
 ## \*\*\*plain
 
 **Module**:

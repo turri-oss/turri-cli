@@ -80,22 +80,22 @@ describe("the side panel", () => {
     expect(back).toBe(1);
   });
 
-  it("shows under each finished spec diff the whole change, and says which render a conformance job was the conformance of", async () => {
+  it("shows under each finished plain diff the whole change, and says which render a conformance job was the conformance of", async () => {
     const { createSidePanel } = await import("../../src/regenerate/side-panel.ts");
     const diff = "--- a/backend.plain\n+++ b/backend.plain\n@@ -1 +1,2 @@\n+- :OrderController: takes the :AuthData: from the request.\n";
-    const render = job({ kind: "regenerate", summary: "backend.plain render spec diff", diff });
-    const conformance = job({ kind: "conformance", summary: "backend.plain spec diff conformance", diff, follows: render.id });
+    const render = job({ kind: "regenerate", summary: "backend.plain render plain diff", diff });
+    const conformance = job({ kind: "conformance", summary: "backend.plain ***plain diff conformance", diff, follows: render.id });
     const panel = createSidePanel({ jobs: () => [render, conformance], rows: () => 30, style: PLAIN, key: "ctrl+h", back: () => {}, close: () => {} });
-    // Newest first: the conformance job, then the spec diff - each opened, past the row of the conformance job's file.
+    // Newest first: the conformance job, then the ***plain diff - each opened, past the row of the conformance job's file.
     const down = "\x1b[B";
     for (const key of [down, down, "\r", down, "\r", down, down, "\r"]) {
       panel.render(120);
       panel.handleInput(key);
     }
     const lines = panel.render(120).join("\n");
-    expect(lines).toContain("backend.plain render spec diff");
+    expect(lines).toContain("backend.plain render plain diff");
     expect(lines).toContain("+ - :OrderController: takes the :AuthData: from the request.");
     expect(lines).not.toContain("+++ b/backend.plain");
-    expect(lines).toContain(`the conformance of backend.plain render spec diff (pulse ${render.id}, succeeded)`);
+    expect(lines).toContain(`the conformance of backend.plain render plain diff (pulse ${render.id}, succeeded)`);
   });
 });

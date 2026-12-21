@@ -71,7 +71,7 @@ if (json) {
   const warned = results.reduce((count, r) => count + (r.warnings?.length ?? 0), 0);
   const warnings = warned > 0 ? c.warning(` - ${warned} warning${warned === 1 ? "" : "s"}`) : "";
   console.log(
-    `\n${failed === 0 ? c.success(c.bold("all specs valid")) + warnings : c.error(c.bold(`${failed} of ${results.length} failed`))}`,
+    `\n${failed === 0 ? c.success(c.bold("all modules valid")) + warnings : c.error(c.bold(`${failed} of ${results.length} failed`))}`,
   );
 }
 

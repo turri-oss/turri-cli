@@ -38,7 +38,7 @@ import { brand } from "./brand.ts";
 
 const USAGE = [
   "usage: turri login [--vendor anthropic|openai|google|amazon-bedrock|claude-code|other] [--maker <maker>] [--region <geography>]",
-  "                   [--harness-model <spec> --coding-model <spec> [--judge-model <spec>]] [--force] [--global | folder]",
+  "                   [--harness-model <model> --coding-model <model> [--judge-model <model>]] [--force] [--global | folder]",
   "",
   "Choose the models a project runs on - the one you talk to and the one that writes the code - write them in its",
   "config.turri.yaml, in the folder named or the current one, and sign in to their providers. /login in the chat does",
@@ -217,7 +217,7 @@ function flagOf(args: string[], name: string): { value?: string; at: number[] } 
   return args[index]!.includes("=") ? { value: args[index]!.slice(args[index]!.indexOf("=") + 1), at: [index] } : { value: args[index + 1], at: [index, index + 1] };
 }
 
-/** `turri login [--vendor <vendor>] [--maker <maker>] [--region <geography>] [--harness-model <spec> --coding-model <spec>] [--force] [--global | folder]` - and turri init-config. */
+/** `turri login [--vendor <vendor>] [--maker <maker>] [--region <geography>] [--harness-model <model> --coding-model <model>] [--force] [--global | folder]` - and turri init-config. */
 export async function main(args: string[]): Promise<number> {
   if (args.includes("-h") || args.includes("--help")) {
     console.log(USAGE);

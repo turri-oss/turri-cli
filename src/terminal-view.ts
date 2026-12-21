@@ -97,7 +97,7 @@ export function createTerminal(): Terminal {
   let welcomeDismissed = false;
   // A pulse that went wrong since the panel was last opened: the panel opens on it.
   let needsLooking: string | undefined;
-  // The session's work, sub-agents and spec map, as last read - read again once an event says they changed.
+  // The session's work, sub-agents and memento map, as last read - read again once an event says they changed.
   let work: { status: WorkStatus; all: Job[] } | undefined;
   let subagents: SubagentRun[] | undefined;
   let pages: MarkedPage[] | undefined;
@@ -304,7 +304,7 @@ export function createTerminal(): Terminal {
     // /login's sign-in: pi's own dialog for the provider, on the screen /login was typed on.
     signIn: signInWithPi,
     // The terminal shows these itself: a pulse's end in the chat and the inbox, notices in the inbox - answered there -
-    // and the spec map in regen.
+    // and the memento map in regen.
     shows: { pulseEnds: true, notices: true, map: true },
   };
 

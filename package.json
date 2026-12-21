@@ -9,7 +9,7 @@
   },
   "homepage": "https://github.com/turri-oss/turri-cli#readme",
   "bugs": "https://github.com/turri-oss/turri-cli/issues",
-  "description": "An agent that builds code from ***plain specifications, with harness-enforced review and conformance gates.",
+  "description": "An agent that regenerates code from mementos written in ***plain, with harness-enforced review and conformance gates.",
   "engines": {
     "node": ">=22.19"
   },

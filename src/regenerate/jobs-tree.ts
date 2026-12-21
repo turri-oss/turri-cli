@@ -9,7 +9,7 @@ import type { TranscriptStyle } from "./transcript-view.ts";
  *
  * Four sections - running, queued, finished, and earlier sessions' from the ledger - each opened and closed on its own,
  * and under them one line per job:
- * its module, its time and its cost. A job opened shows all of what it builds - the diff, or the spec - and, running,
+ * its module, its time and its cost. A job opened shows all of what it builds - the diff, or the memento - and, running,
  * what it is doing; finished, what went on in it; earlier, what the ledger says of it. So what is planned can be read
  * without every diff on the screen at once.
  *

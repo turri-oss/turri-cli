@@ -36,7 +36,7 @@ const diff = [
   "",
 ].join("\n");
 
-describe("a spec diff in the panels", () => {
+describe("a ***plain diff in the panels", () => {
   it("names a section on hidden lines only where the block below them is in another section than the one above", () => {
     const twoSections = [
       "--- a/app.plain",
@@ -86,11 +86,11 @@ describe("a spec diff in the panels", () => {
   });
 });
 
-describe("line numbers in a spec diff", () => {
-  // The diff is of the spec as read - what app.plain imports laid into it - so its own numbers are not the file's.
+describe("line numbers in a ***plain diff", () => {
+  // The diff is of the memento as read - what app.plain imports laid into it - so its own numbers are not the file's.
   const app = ["---", "imports:", "  - common", "---", "", "***functional specs***", "", "- A :User: signs in.", ""].join("\n");
   const common = ["***definitions***", "", "- :User: is a person.", ""].join("\n");
-  const spec = [
+  const plainSource = [
     "--- a/app.plain",
     "+++ b/app.plain",
     "@@ -1,5 +1,6 @@",
@@ -109,8 +109,8 @@ describe("line numbers in a spec diff", () => {
   ];
 
   it("places each added and unchanged line where it is written - its file, and its line there - and a removed line nowhere", () => {
-    const where = locateDiffLines(spec, files);
-    const lines = spec.split("\n");
+    const where = locateDiffLines(plainSource, files);
+    const lines = plainSource.split("\n");
     const at = (text: string) => where[lines.indexOf(text)];
     // Each with the section it is in, in its file.
     expect(at(" ***definitions***")).toEqual({ file: "template/common.plain", line: 1, section: "***definitions***", written: "***definitions***" });
@@ -121,7 +121,7 @@ describe("line numbers in a spec diff", () => {
   });
 
   it("shows each file's lines together, the file being rendered first - each line's number in a gutter, none on a removed one, and how many lines are hidden between", () => {
-    const rows = diffView(spec, 40, paint, locateDiffLines(spec, files)).map((row) => read(row).replace(/\s+\]$/, "]"));
+    const rows = diffView(plainSource, 40, paint, locateDiffLines(plainSource, files)).map((row) => read(row).replace(/\s+\]$/, "]"));
     expect(rows).toEqual([
       // app.plain first: the diff is of it, what it imports laid in.
       "~app.plain  <g>+1</>",
@@ -152,16 +152,16 @@ describe("line numbers in a spec diff", () => {
   });
 });
 
-describe("placing a spec diff's lines in their files", () => {
-  // The module's own definition with a link comes after a context line of a template it imports - as the spec reads.
+describe("placing a ***plain diff's lines in their files", () => {
+  // The module's own definition with a link comes after a context line of a template it imports - as the memento reads.
   const common = { name: "template/crm_common.plain", text: "***definitions***\n\n- :Provider: is a CRM.\n" };
   const own = { name: "hubspot.plain", text: "***definitions***\n\n- :HubSpotMapping: is described in [resources/mapping.md](resources/mapping.md).\n" };
-  const spec = ["--- a/hubspot.plain", "+++ b/hubspot.plain", "@@ -1,3 +1,5 @@", " - :Provider: is a CRM.", " ", "+- :HubSpotMapping: is described in `[resource]resources/mapping.md`.", ""].join("\n");
+  const plainSource = ["--- a/hubspot.plain", "+++ b/hubspot.plain", "@@ -1,3 +1,5 @@", " - :Provider: is a CRM.", " ", "+- :HubSpotMapping: is described in `[resource]resources/mapping.md`.", ""].join("\n");
 
   it("finds a line with a link in the file it is written in - the link as the parser renders it - never in the template beside it", () => {
-    const where = locateDiffLines(spec, [own, common]);
+    const where = locateDiffLines(plainSource, [own, common]);
     expect(where[5]).toEqual({ file: "hubspot.plain", line: 3, section: "***definitions***", written: "- :HubSpotMapping: is described in [resources/mapping.md](resources/mapping.md)." });
-    const files = diffFiles(spec, 60, undefined, where);
+    const files = diffFiles(plainSource, 60, undefined, where);
     expect(files.map((file) => [file.file, file.added])).toEqual([["hubspot.plain", 1]]);
   });
 
@@ -188,7 +188,7 @@ describe("placing a spec diff's lines in their files", () => {
 
   it("shows a linked resource whose content changed as a file of its own, under its name - not with the lines found in no file", () => {
     const resource = "diff --git a/resources/mapping.md b/resources/mapping.md\n--- a/resources/mapping.md\n+++ b/resources/mapping.md\n@@ -1 +1 @@\n-resources/mapping.md, old content\n+resources/mapping.md, linked by :HubSpotMapping: in hubspot.plain: its content changed, sha256 b2\n";
-    const both = `${spec}${resource}`;
+    const both = `${plainSource}${resource}`;
     const files = diffFiles(both, 60, undefined, locateDiffLines(both, [own, common]));
     expect(files.map((file) => [file.file, file.added])).toEqual([["hubspot.plain", 1], ["resources/mapping.md", 1]]);
   });
@@ -201,7 +201,7 @@ describe("placing a spec diff's lines in their files", () => {
 
   it("puts a blank line the file does not have there with the line beside it, never with the lines found in no file", () => {
     const trailing = ["--- a/hubspot.plain", "+++ b/hubspot.plain", "@@ -1,2 +1,4 @@", " ***definitions***", " ", "+- :HubSpotMapping: is described in `[resource]resources/mapping.md`.", "+", ""].join("\n");
-    // The file ends on the new line: the blank after it is the spec's, as read.
+    // The file ends on the new line: the blank after it is the memento's, as read.
     const files = diffFiles(trailing, 60, undefined, locateDiffLines(trailing, [{ name: "hubspot.plain", text: own.text.trimEnd() }, common]));
     expect(files.map((file) => [file.file, file.added])).toEqual([["hubspot.plain", 2]]);
   });
@@ -227,7 +227,7 @@ describe("placing a spec diff's lines in their files", () => {
   });
 });
 
-describe("the colours a spec diff is painted in", () => {
+describe("the colours a ***plain diff is painted in", () => {
   const fills = (row: string) => [...row.matchAll(/\x1b\[48;2;(\d+);(\d+);(\d+)m/g)].map((match) => match.slice(1).join(","));
 
   it("keeps the fill behind the whole row, whatever the colours inside it reset", () => {
@@ -250,14 +250,14 @@ describe("placing a removed line", () => {
   const common = { name: "template/crm_common.plain", text: "***implementation reqs***\n\n- :Implementation: should be in Python 3.12.\n" };
   const own = { name: "hubspot.plain", text: "***functional specs***\n\n- :HubSpotClient: reads every contact.\n\n- :HubSpotContactMapping: maps one contact.\n" };
 
-  it("puts it in the file that still has it - taken out of what is compared, not out of the spec", () => {
+  it("puts it in the file that still has it - taken out of what is compared, not out of the memento", () => {
     const diff = ["--- a/hubspot.plain", "+++ b/hubspot.plain", "@@ -1,4 +1,2 @@", "-- :HubSpotContactMapping: maps one contact.", "-", " ***implementation reqs***", ""].join("\n");
     const files = diffFiles(diff, 60, undefined, locateDiffLines(diff, [own, common]));
-    // The spec line and the blank after it, both - never crm_common's, whose header is beside them.
+    // The line of the memento and the blank after it, both - never crm_common's, whose header is beside them.
     expect(files.map((file) => [file.file, file.removed])).toEqual([["hubspot.plain", 2]]);
   });
 
-  it("never puts it with a section's header beside it, which every spec has - it goes with the spec being shown", () => {
+  it("never puts it with a section's header beside it, which every memento has - it goes with the memento being shown", () => {
     const diff = ["--- a/hubspot.plain", "+++ b/hubspot.plain", "@@ -1,3 +1,2 @@", "-- :HubSpotStatus: is gone from every file.", " ***implementation reqs***", ""].join("\n");
     const files = diffFiles(diff, 60, undefined, locateDiffLines(diff, [own, common]));
     expect(files.map((file) => [file.file, file.removed])).toEqual([["hubspot.plain", 1]]);

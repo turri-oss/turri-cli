@@ -3,7 +3,7 @@ import { highlightLine, roleOf, type HighlightState, type PlainRole, DIFF_HEADER
 import type { DiffWhere } from "@turri-dev/core";
 
 /**
- * A spec diff as the panels show it: each line's ***plain highlighted by turri's own grammar
+ * A plain diff as the panels show it: each line's ***plain highlighted by turri's own grammar
  * (`plain/highlight.ts`), an added line on a green band and a removed one on a red, the band the width
  * of the panel - as an editor shows a diff. Each file is named once, quietly, above its hunks - not
  * git's headers - and a hunk header is a quiet rule between hunks.
@@ -34,7 +34,7 @@ export const PLAIN_PAINT: DiffPaint = {
 /** A section's header: `***functional specs***`. */
 const SECTION = /^\*\*\*[^*].*\*\*\*$/;
 
-/** A file's part of a spec diff, as the panels show it: its name, what it adds and takes out, and its rows. */
+/** A file's part of a ***plain diff, as the panels show it: its name, what it adds and takes out, and its rows. */
 export interface DiffFile {
   file: string;
   added: number;
@@ -58,8 +58,8 @@ interface ReadLine {
 }
 
 /**
- * A spec diff, file by file: each file's lines together, however the diff has them - a spec diff is of the
- * spec as read, so what one file holds can come in more than one place - the file being rendered first,
+ * A plain diff, file by file: each file's lines together, however the diff has them - a ***plain diff is of the
+ * memento as read, so what one file holds can come in more than one place - the file being rendered first,
  * the rest by name. Each line is in the file it is placed in (`where`); a line placed nowhere - a removed
  * one, or one written other than it reads - goes with the line placed before it, else the one after it,
  * else the file the diff's own header names. The file being rendered is the one the diff's header names.
@@ -143,11 +143,11 @@ export function diffFiles(diff: string, width: number, paint: DiffPaint = PLAIN_
     for (let i = at; i >= 0 && read[i]!.sign !== " " && (i === at || read[i + 1]!.index - read[i]!.index === 1); i -= 1) run.unshift(read[i]!);
     for (let i = at + 1; i < read.length && read[i]!.sign !== " " && read[i]!.index - read[i - 1]!.index === 1; i += 1) run.push(read[i]!);
     const placed = run.find((other) => other.sign === "+" && other.at !== undefined) ?? run.find((other) => other.at !== undefined);
-    // A section's header beside it says nothing of its file: every spec has one.
+    // A section's header beside it says nothing of its file: every memento has one.
     const beside = [read[at - 1], read[at + run.length - run.indexOf(line)]].find(
       (other) => other !== undefined && other.at !== undefined && !other.header && Math.abs(other.index - line.index) <= run.length,
     );
-    // Beside nothing placed, it left the spec being shown.
+    // Beside nothing placed, it left the memento being shown.
     const file = placed?.at?.file ?? beside?.at?.file ?? rendered;
     if (file !== undefined) line.file = file;
   }
@@ -160,7 +160,7 @@ export function diffFiles(diff: string, width: number, paint: DiffPaint = PLAIN_
   names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
   // Only the files the diff changes: one whose lines are all context around a change elsewhere is not shown, and nor is
-  // one whose only change is a blank line - spacing, not the spec.
+  // one whose only change is a blank line - spacing, not the memento.
   const changed = names.filter((file) => read.some((line) => line.file === file && line.sign !== " " && visibleWidth(line.coloured.trim()) > 0));
   return changed.map((file) => {
     const own = read.filter((line) => line.file === file);
@@ -207,11 +207,11 @@ export function diffFiles(diff: string, width: number, paint: DiffPaint = PLAIN_
 export function fileHeader(file: DiffFile, paint: DiffPaint, open?: boolean): string {
   const mark = open === undefined ? "" : open ? "▾ " : "▸ ";
   const counts = [file.added > 0 ? paint.added(`+${file.added}`) : "", file.removed > 0 ? paint.removed(`−${file.removed}`) : ""].filter(Boolean).join(" ");
-  return `${paint.muted(`${mark}${file.file === "" ? "(the spec)" : file.file}`)}${counts !== "" ? `  ${counts}` : ""}`;
+  return `${paint.muted(`${mark}${file.file === "" ? "(the memento)" : file.file}`)}${counts !== "" ? `  ${counts}` : ""}`;
 }
 
-/** Where a spec diff's lines go that are in none of the spec's files as they are written. */
-export const NOT_FOUND = "not found in the spec's files";
+/** Where a ***plain diff's lines go that are in none of the memento's files as they are written. */
+export const NOT_FOUND = "not found in the memento's files";
 
 /** The diff's lines, at most `width` wide: every file, each under its header - for a view that opens none and closes none. */
 export function diffView(diff: string, width: number, paint: DiffPaint = PLAIN_PAINT, where?: DiffWhere): string[] {

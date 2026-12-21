@@ -5,7 +5,7 @@ const USAGE = `usage: turri conform <file.plain> [module:func-id ...] [options]
 
 Writes and runs the black-box conformance tests of a module's functional specs - those named, each
 as module:func-id, or every one with scenarios - on the code as it is built, as the chat's conform does:
-exactly their conformance and acceptance scenarios, following the spec's test reqs, with the whole suite
+exactly their conformance and acceptance scenarios, following the memento's test reqs, with the whole suite
 the module inherits, a failure fixed in the test or the code, whichever is wrong. A functional spec with
 no scenarios is refused: write them first. So is a module with no test reqs, or no conformance testing
 script: the refusal names the next step. Every functional spec tested goes in one pulse,

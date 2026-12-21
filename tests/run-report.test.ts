@@ -18,8 +18,8 @@ afterEach(() => {
 /** A functional spec's func-id: its first two words - "App one, changed." is still `app-one`. */
 const idOf = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 2).join("-");
 
-/** A spec of its own functional specs, building on a base module or not. */
-function spec(name: string, specs: string[], base?: string): string {
+/** A memento of its own functional specs, building on a base module or not. */
+function moduleText(name: string, specs: string[], base?: string): string {
   const file = join(dir, `${name}.plain`);
   writeFileSync(
     file,
@@ -90,8 +90,8 @@ describe("a headless run's options", () => {
 
 describe("turri regenerate, unattended", () => {
   it("stops, with no terminal to ask, at a codebase it would have to start over - and reports why", () => {
-    spec("base", ["Base one."]);
-    const app = spec("app", ["App one."]);
+    moduleText("base", ["Base one."]);
+    const app = moduleText("app", ["App one."]);
     const code = join(dir, "plain_modules", "app", "code");
     mkdirSync(code, { recursive: true });
     writeFileSync(join(code, "main.py"), "print(1)\n");
@@ -100,7 +100,7 @@ describe("turri regenerate, unattended", () => {
     const git = (...args: string[]) => execFileSync("git", ["--git-dir=.plaingit", "--work-tree=.", ...args], { cwd: join(dir, "plain_modules", "app"), stdio: "pipe" });
     git("init"); git("add", "code"); git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-m", "app pulse 1 landed");
     // Now it requires base, which its code was not built on.
-    spec("app", ["App one."], "base");
+    moduleText("app", ["App one."], "base");
 
     // The whole command a benchmark runs: every model and review given on the command line.
     const command = [
@@ -134,7 +134,7 @@ describe("turri regenerate, unattended", () => {
   });
 
   it("refuses a --build-dir that holds the project", () => {
-    const app = spec("app", ["App one."]);
+    const app = moduleText("app", ["App one."]);
     const run = spawnSync(process.execPath, [TURRI, "regenerate", app, "--model", "nowhere/no-model", "--build-dir", dir], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", timeout: 60_000 });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("holds the project");

@@ -7,17 +7,17 @@ import { spinner } from "../terminal-marks.ts";
 import type { TranscriptStyle } from "./transcript-view.ts";
 
 /**
- * The regeneration drawn: a page a module, an item a row - see spec-map.ts for what each mark means.
+ * The regeneration drawn: a page a module, an item a row - see memento-map.ts for what each mark means.
  *
  * Each item's first line, with its one mark in the gutter - its rung on the ladder; a changed item's changed
  * sub-bullets under it, word by word; an item taken out as a struck-through ghost. Enter opens an item: all of it, its
- * scenarios, the pulse that brings it, its conformance tests, and - a definition - the built specs that use it.
+ * scenarios, the pulse that brings it, its conformance tests, and - a definition - the built functional specs that use it.
  * One module is shown at a time, a tab a module of the chain - ←→ go from one to the next: the module regenerating now, until
  * another tab is chosen, and again once another module starts regenerating. Under its own text, the files it imports, a
  * folded block each. A chain of many modules nested one in another was too deep to read, and too much to draw.
  */
 
-export interface SpecMapState {
+export interface MementoMapState {
   /** Which tab the side panel shows. */
   view: "map" | "pulses" | "subagents" | "notifications";
   /** The row the cursor is on, and the key of what is there - it stays on the item when rows move. */
@@ -35,7 +35,7 @@ export interface SpecMapState {
   reveal?: { file: string; key: string };
 }
 
-export function createSpecMapState(): SpecMapState {
+export function createMementoMapState(): MementoMapState {
   return { view: "map", cursor: 0, top: 0, open: new Set(), imports: new Map() };
 }
 
@@ -55,7 +55,7 @@ function focusKey(pages: MarkedPage[]): string | undefined {
 }
 
 /** The module shown: the tab chosen by hand while the module in focus is as it was then, else the one in focus. */
-export function shownPage(pages: MarkedPage[], state: SpecMapState): MarkedPage | undefined {
+export function shownPage(pages: MarkedPage[], state: MementoMapState): MarkedPage | undefined {
   const focus = focusOf(pages);
   const chosen = state.tab !== undefined && state.tab.focus === focusKey(pages) ? pages.find((page) => page.plainFile === state.tab!.file) : undefined;
   if (chosen === undefined) state.tab = undefined;
@@ -63,7 +63,7 @@ export function shownPage(pages: MarkedPage[], state: SpecMapState): MarkedPage 
 }
 
 /** The tab `by` along from the one shown - the chain's order, the module it is built on to the left - its cursor at its top. */
-export function switchTab(pages: MarkedPage[], state: SpecMapState, by: number): void {
+export function switchTab(pages: MarkedPage[], state: MementoMapState, by: number): void {
   const shown = shownPage(pages, state);
   const at = shown === undefined ? 0 : pages.indexOf(shown);
   const next = pages[Math.max(0, Math.min(pages.length - 1, at + by))];
@@ -286,7 +286,7 @@ export function wordDiff(was: string, now: string, style: TranscriptStyle): stri
 
 /** A line of a diff as drawn: kept dimmed, changed word by word, gone struck in red, new in green. */
 function diffLine(line: { was?: string; now?: string }, style: TranscriptStyle): string {
-  // Unchanged, it is the spec as any of its lines: drawn as the spec is, not dimmed - dimmed is turri's own words.
+  // Unchanged, it is the memento as any of its lines: drawn as the memento is, not dimmed - dimmed is turri's own words.
   if (line.was === line.now) return highlighted(line.now ?? "", style);
   if (line.was === undefined) return style.added(line.now ?? "");
   if (line.now === undefined) return style.removed(strike(line.was));
@@ -297,7 +297,7 @@ function diffLine(line: { was?: string; now?: string }, style: TranscriptStyle):
 const firstLine = (text: string) => text.split("\n")[0] ?? "";
 
 /**
- * A line of the spec wrapped to `room`: the lines after the first indented past its bullet (`- `, `1. `) - `plain`, the
+ * A line of the memento wrapped to `room`: the lines after the first indented past its bullet (`- `, `1. `) - `plain`, the
  * line without its colours, says how far.
  */
 function hanging(drawn: string, plain: string, room: number): string[] {
@@ -365,7 +365,7 @@ function importSummary(items: MarkedItem[]): string {
  * The rows of the module shown, top to bottom: its own items, then the files it imports, a block each under their
  * heading, closed until opened. Its base modules are tabs of their own.
  */
-export function specMapRows(pages: MarkedPage[], state: SpecMapState): MapRow[] {
+export function mementoMapRows(pages: MarkedPage[], state: MementoMapState): MapRow[] {
   const reveal = state.reveal;
   const revealed = reveal !== undefined ? pages.find((entry) => entry.plainFile === reveal.file) : undefined;
   // An item to show, on another tab: that tab, beside the module in focus now.
@@ -398,15 +398,15 @@ export function specMapRows(pages: MarkedPage[], state: SpecMapState): MapRow[] 
  * A page as lines: each row, the cursor's marked, a section's heading where one starts; where each row starts, for
  * scrolling to it; and each line's mark, for the minimap.
  */
-export function specMapLines(
+export function mementoMapLines(
   pages: MarkedPage[],
-  state: SpecMapState,
+  state: MementoMapState,
   width: number,
   style: TranscriptStyle,
   _jobs: Job[] = [],
   now = Date.now(),
 ): { lines: string[]; rowStarts: number[]; labelHeights: number[]; rows: MapRow[]; marks: LineMark[] } {
-  const rows = specMapRows(pages, state);
+  const rows = mementoMapRows(pages, state);
   // The cursor stays on its item when rows come and go above it.
   const kept = state.cursorKey === undefined ? -1 : rows.findIndex((row) => row.key === state.cursorKey);
   state.cursor = kept !== -1 ? kept : Math.max(0, Math.min(state.cursor, rows.length - 1));
@@ -419,10 +419,10 @@ export function specMapLines(
     lines.push(line);
     marks.push(mark);
   };
-  // The module shown: a spec that does not parse, or has nothing in it yet, says so.
+  // The module shown: a memento that does not parse, or has nothing in it yet, says so.
   const shown = shownPage(pages, state);
-  if (shown?.error !== undefined) add(style.error(`  its spec does not parse: ${shown.error}`));
-  else if (shown !== undefined && shown.items.length === 0) add(style.muted("  nothing in this spec yet"));
+  if (shown?.error !== undefined) add(style.error(`  its memento does not parse: ${shown.error}`));
+  else if (shown !== undefined && shown.items.length === 0) add(style.muted("  nothing in this memento yet"));
   let block: string | undefined;
   let section: string | undefined;
   // Straight under an import block's line: its first heading needs no blank line before it.
@@ -467,7 +467,7 @@ export function specMapLines(
     }
     underImport = false;
     // Functional specs are written apart, as their file writes them: a line of space between one and the next - one an
-    // opened spec's scenarios end on already does.
+    // opened memento's scenarios end on already does.
     const above = rows[index - 1];
     if (item.funcId !== undefined && above?.kind === "item" && above.item.funcId !== undefined && above.item.section === item.section && lines.at(-1) !== CONTINUED.trimEnd()) add(CONTINUED.trimEnd());
     rowStarts.push(lines.length);
@@ -554,7 +554,7 @@ export function progressStrip(page: MarkedPage, style: TranscriptStyle, cells = 
 
 /** A module's row: opened or closed, its file, its strip, how many of its functional specs are built, and its status. */
 /** The map's top line: the page's name, its strip and its count and status. */
-export function specMapHeader(page: MarkedPage, width: number, style: TranscriptStyle, waiting = ""): string {
+export function mementoMapHeader(page: MarkedPage, width: number, style: TranscriptStyle, waiting = ""): string {
   const { built, total } = countOf(page);
   const strip = progressStrip(page, style);
   const count = total > 0 ? `${built} of ${total} ${total === 1 ? "functionality" : "functionalities"} built · ` : "";

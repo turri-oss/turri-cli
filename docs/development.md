@@ -42,3 +42,7 @@ npm run test:package -- ../turri-core
 The compatible core version must be available on npm before releasing the CLI. Pin that version with npm and keep its lockfile resolution. The CLI's `prepack` builds `dist/`; the package includes the CLI's assets, themes, launcher and docs, and exports nothing but its `package.json`. The core is a normal versioned dependency.
 
 The typecheck, suite and packed consumer check run in `.github/workflows/test.yml`, on the core the CLI pins, installed with `npm ci`. `.github/workflows/publish.yml` uses npm trusted publishing: a push to `main` publishes a prerelease under `next`; a GitHub release tagged `vX.Y.Z` publishes that version under `latest`, or `next` for a prerelease. See [contributing](../CONTRIBUTING.md) for the commit checks.
+
+### Memento terminology
+
+Use the matching core checkout for this change. The CLI reads `Job.details.mementoGaps` and prints each question and assumption. Run reports use `plain_file` and `memento_gaps`. Use a core release with those fields before publishing the CLI.

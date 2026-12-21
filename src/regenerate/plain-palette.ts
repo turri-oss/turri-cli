@@ -2,7 +2,7 @@ import type { PlainRole } from "@turri-dev/core/plain";
 import type { DiffPaint } from "./diff-view.ts";
 
 /**
- * The colours a spec diff is painted in: ***plain's own, and the diff's fills - turri's, not a theme's
+ * The colours a ***plain diff is painted in: ***plain's own, and the diff's fills - turri's, not a theme's
  * slots. A theme's colours for code are made for code, and the turri themes paint every background their
  * surface colour, so a diff drawn with them has no fills and hardly any highlighting. So each piece of
  * ***plain gets a hue of its own, legible on the theme's surface, and an added or removed line a fill
@@ -101,7 +101,7 @@ const fillWith = (hex: string, text: string, truecolor: boolean): string => {
 };
 
 /**
- * Neon, for what is shown to do what its spec says - regen's ◆: the design system's colour for what can be followed,
+ * Neon, for what is shown to do what its memento says - regen's ◆: the design system's colour for what can be followed,
  * 12.2:1 on abyss. On a light surface, where neon is illegible (1.6:1 on white), blue whale, 12.9:1 on white.
  */
 export const BRAND_NEON = { light: "#1e3442", dark: "#5ce1e6" };
@@ -126,7 +126,7 @@ export const brandNeon = brandInk(BRAND_NEON);
 /** Text in pink on a theme - eggplant on a light one - in as many colours as the terminal has. */
 export const brandPink = brandInk(BRAND_PINK);
 
-/** How a spec diff is painted on a theme: its palette by whether the theme is dark or light, in as many colours as the terminal has. */
+/** How a ***plain diff is painted on a theme: its palette by whether the theme is dark or light, in as many colours as the terminal has. */
 export function plainPaint(theme: { appearance?: "dark" | "light"; getColorMode?(): string }): DiffPaint {
   const palette = theme.appearance === "light" ? LIGHT : DARK;
   const truecolor = (theme.getColorMode?.() ?? "truecolor") === "truecolor";

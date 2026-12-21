@@ -17,7 +17,7 @@ Everything marked `✗` stops the run, so fix those first. Two more things matte
 Check \*\*\*plain parses, without spending anything:
 
 ```bash
-cd ~/my-project                  # the directory that holds the spec
+cd ~/my-project                  # the directory that holds the memento
 turri parse app.plain
 ```
 
@@ -27,7 +27,7 @@ turri parse app.plain
 turri regenerate app.plain --model anthropic/claude-sonnet-5
 ```
 
-That builds every functionality in order - code and unit tests, then conformance tests when the module has `***test reqs***`, then every conformance test so far - and advances only when they pass. A module with `base` modules builds them first, bottom up. When it is done it prints `To try it: turri launch <spec>` - see [launch](launch.md).
+That builds every functionality in order - code and unit tests, then conformance tests when the module has `***test reqs***`, then every conformance test so far - and advances only when they pass. A module with `base` modules builds them first, bottom up. When it is done it prints `To try it: turri launch <memento>` - see [launch](launch.md).
 
 Keep it running when the terminal closes and the laptop would sleep, and keep the log:
 
@@ -75,7 +75,7 @@ An option a command does not take is refused, not ignored.
 
 ## In the morning
 
-The command exits `0` only when every module is complete: its code regenerated from \*\*\*plain as it is now, and its conformance tests written for what is built when they are on - no pulse failed, nothing halted, nothing waiting for a start over. Anything else exits `1`, and the last lines say which module is not complete, and why. A behaviour \*\*\*plain leaves open that an agent had to decide is printed as a `spec gap` under its pulse, with what was decided meanwhile. The log says, per functionality, what was built and whether its tests passed.
+The command exits `0` only when every module is complete: its code regenerated from \*\*\*plain as it is now, and its conformance tests written for what is built when they are on - no pulse failed, nothing halted, nothing waiting for a start over. Anything else exits `1`, and the last lines say which module is not complete, and why. A behaviour \*\*\*plain leaves open that an agent had to decide is printed as a `memento gap` under its pulse, with what was decided meanwhile. The log says, per functionality, what was built and whether its tests passed.
 
 | | |
 | --- | --- |
@@ -106,7 +106,7 @@ A module with `base` modules is built in its own codebase on top of theirs: the 
   "schema_version": 2,
   "turri": { "version": "0.1.1", "git_commit": "48dacfc…", "git_dirty": false },  // commit: null outside a clone
   "command": ["regenerate", "app.plain", "--model", "…", "--report", "report.json"],
-  "spec_file": "/work/app.plain", "project_dir": "/work", "build_dir": "/work/out",  // build_dir: null without one
+  "plain_file": "/work/app.plain", "project_dir": "/work", "build_dir": "/work/out",  // build_dir: null without one
   "review": false,
   "mutation_testing": true,
   "models": {
@@ -152,7 +152,7 @@ A module with `base` modules is built in its own codebase on top of theirs: the 
     ],
     "codebases": ["plain_modules/app/code"]
   },
-  "spec_gaps": [{                                       // [] when no agent met one
+  "memento_gaps": [{                                       // [] when no agent met one
     "module": "app", "pulse": 3, "pulse_id": "2a058729", "landed": true,
     "question": "What happens to a contact archived in HubSpot after it was synced?",
     "assumption": "An archived contact is left as synced - asserted in sync.test.ts, archived contacts"
@@ -173,7 +173,7 @@ A module with `base` modules is built in its own codebase on top of theirs: the 
 
 **Time to first regeneration.** `pulses.first_started_seconds` is how long after the run started its first code pulse started - planning the work, and any wait for a free slot, before it - and `first_landed_seconds` how long until the first one landed, when there is first something to try. Both are `null` until it happens.
 
-**Gaps in \*\*\*plain.** A behaviour \*\*\*plain leaves open that an agent met and decided on its own - reported with `report_spec_gap` (see [regenerating](regenerating.md)). In the chat they are put to you as the pulse ends; a headless run has no one to ask, so they are listed here, in the order the pulses started, and printed under the pulse that met them. `assumption` is what the agent decided meanwhile, also in the codebase's notes' assumptions while its pulse is `landed`; a pulse rolled back takes it out of the notes, but the question still stands. Settle the ones you care about in \*\*\*plain and run again.
+**Gaps in \*\*\*plain.** A behaviour \*\*\*plain leaves open that an agent met and decided on its own - reported with `report_memento_gap` (see [regenerating](regenerating.md)). In the chat they are put to you as the pulse ends; a headless run has no one to ask, so they are listed here, in the order the pulses started, and printed under the pulse that met them. `assumption` is what the agent decided meanwhile, also in the codebase's notes' assumptions while its pulse is `landed`; a pulse rolled back takes it out of the notes, but the question still stands. Settle the ones you care about in \*\*\*plain and run again.
 
 **Turn incidents.** Each time the model provider failed for a moment and [pi](https://pi.dev) or turri waited it out before trying the request again, each time the provider sent nothing back on a request for two minutes, and each turn turri stopped itself - an agent going round in a circle, its calls failing again and again, its time up - after which the run carried on. The provider failing or stalling is printed as it happens, in orange, under the pulse; a stop is the work's normal course and is only listed. They are counted in the usage as `provider_retries`, `provider_stalls` and `turns_stopped`. Many of any point at the model, not \*\*\*plain: a provider at its limits, or a model too small for the role it was given.
 

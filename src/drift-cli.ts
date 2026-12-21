@@ -3,7 +3,7 @@ import { readProjectConfig, CONFIG_FILE, describeDrift, readDrift } from "@turri
 
 const USAGE = `usage: turri drift [file.plain]
 
-How far the module's code has drifted from its spec, in each codebase where it lives: what is left to
+How far the module's code has drifted from its memento, in each codebase where it lives: what is left to
 regenerate, and the conformance tests left to write. Plans nothing, starts nothing, calls no model.`;
 
 // An option it does not take is refused, as is a second file: a mistyped one is said, never ignored.

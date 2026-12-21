@@ -109,7 +109,7 @@ Combining partial capture with `--in-place` lets you bring an existing codebase 
 
    > Expire reset tokens after 15 minutes instead of 24 hours, and invalidate active sessions when a password is reset.
 
-   turri updates the \*\*\*plain specification and scenarios so you can review the change before any code is touched.
+   turri updates the \*\*\*plain memento and scenarios so you can review the change before any code is touched.
 
 5. **Regenerate into the codebase.** Run `/regenerate` in the chat (or let turri start the pulse when you ask for the change, or run `turri regenerate` inside `plain/`). turri regenerates the password reset implementation directly inside `~/my-app`, running your existing unit tests alongside the feature's unit and conformance tests until everything passes. Unrelated code in `~/my-app` stays untouched.
 

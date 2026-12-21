@@ -6,7 +6,7 @@ import type { DiffPaint } from "./diff-view.ts";
  * The panel no longer shows a job's agents at work - every prompt, reply, thought and tool call: that is in each
  * pulse's log (job-log.ts), streamed as it happens.
  */
-/** How a spec diff's added and removed lines are painted. */
+/** How a ***plain diff's added and removed lines are painted. */
 export interface DiffStyle {
   added(text: string): string;
   removed(text: string): string;
@@ -20,7 +20,7 @@ export interface TranscriptStyle extends DiffStyle {
   /** A pulse that passed, and one stopped: not given, the added colour and the accent. */
   success?(text: string): string;
   warning?(text: string): string;
-  /** How a spec diff is painted - ***plain highlighted, added and removed lines filled (`plain-palette.ts`). Not given: the +/- coloured alone. */
+  /** How a ***plain diff is painted - ***plain highlighted, added and removed lines filled (`plain-palette.ts`). Not given: the +/- coloured alone. */
   diff?: DiffPaint;
   /** A functional spec its conformance tests pass for - regen's ◆: neon. */
   conforms?: (text: string) => string;

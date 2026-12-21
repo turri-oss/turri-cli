@@ -4,12 +4,12 @@ import { join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { focusOf, lineDiff, type MarkedPage } from "@turri-dev/core";
 import { createSidePanel } from "../../src/regenerate/side-panel.ts";
-import { createSpecMapState, columnHeadings, legendLines, specMapHeader, specMapLines, switchTab, tabBar, wordDiff } from "../../src/regenerate/spec-map-view.ts";
+import { createMementoMapState, columnHeadings, legendLines, mementoMapHeader, mementoMapLines, switchTab, tabBar, wordDiff } from "../../src/regenerate/memento-map-view.ts";
 import type { TranscriptStyle } from "../../src/regenerate/transcript-view.ts";
 import { PLAIN_PAINT } from "../../src/regenerate/diff-view.ts";
 
 /**
- * What the CLI draws of the spec map. The map itself - each module's items, marked built, regenerating, planned or
+ * What the CLI draws of the memento map. The map itself - each module's items, marked built, regenerating, planned or
  * waiting - is the core's (`work.map()`, `map` events): its marking is tested there. Here the pages are as the core
  * marked them for each case, kept in marked-pages.json, the project's folder written <dir>.
  */
@@ -18,7 +18,7 @@ const MARKED = JSON.parse(readFileSync(new URL("./marked-pages.json", import.met
 let dir: string;
 let cwd: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "turri-spec-map-"));
+  dir = mkdtempSync(join(tmpdir(), "turri-memento-map-"));
   cwd = process.cwd();
   process.chdir(dir);
   writeFileSync(join(dir, "config.yaml"), "conformance-tests: true\n");
@@ -50,7 +50,7 @@ const style: TranscriptStyle = {
 describe("the regeneration drawn", () => {
   it("strikes a ghost through, word-diffs a changed first line, and shows only the sub-bullet that changed under a changed item", () => {
     // Its first item changed in a sub-bullet, its second removed and another added.
-    const { lines } = specMapLines(marked("ghost"), createSpecMapState(), 100, style);
+    const { lines } = mementoMapLines(marked("ghost"), createMementoMapState(), 100, style);
     const text = lines.join("\n");
     expect(text).toContain("- Register a user.");
     expect(text).toContain("  - The response is [-200.-]{+201.+}");
@@ -61,7 +61,7 @@ describe("the regeneration drawn", () => {
 
   it("wraps an item too long for the width, its lines after the first hanging past the bullet, never cutting it short", () => {
     const long = "- :UserAdmin: is the local administration entry point whose successful provisioning output follows `[resource]user-created.schema.json` exactly.";
-    const lines = specMapLines(marked("wraps"), createSpecMapState(), 60, style).lines;
+    const lines = mementoMapLines(marked("wraps"), createMementoMapState(), 60, style).lines;
     const at = lines.findIndex((line) => line.includes(":UserAdmin:"));
     const rows = lines.slice(at).filter((line) => line.includes("│"));
     expect(lines.join("\n")).not.toContain("…");
@@ -75,19 +75,19 @@ describe("the regeneration drawn", () => {
   it("opens an item to the rest of its text and its acceptance tests - where it stands is beside its mark, not repeated under it", () => {
     // A new functional spec planned in a pulse, beside one built.
     const [planned] = marked("opens-item", 0);
-    const state = createSpecMapState();
+    const state = createMementoMapState();
     for (const entry of planned!.items) state.open.add(`${planned!.plainFile}\n${entry.key}`);
-    const lines = specMapLines([planned!], state, 120, style).lines;
+    const lines = mementoMapLines([planned!], state, 120, style).lines;
     const text = lines.join("\n");
     expect(text).not.toMatch(/│ [◇○◆] /);
     // Nor what its first line was: the word diff on the row says it.
     expect(text).not.toContain("was:");
     expect(text).not.toContain("not regenerated yet");
-    // A changed item's lines that did not change are the spec's, as any: not dimmed.
+    // A changed item's lines that did not change are the memento's, as any: not dimmed.
     const [markedChange] = marked("opens-item", 1);
-    const openChange = createSpecMapState();
+    const openChange = createMementoMapState();
     for (const entry of markedChange!.items) openChange.open.add(`${markedChange!.plainFile}\n${entry.key}`);
-    const shownChange = specMapLines([markedChange!], openChange, 120, { ...style, muted: (t: string) => `<dim>${t}</dim>` }).lines.join("\n");
+    const shownChange = mementoMapLines([markedChange!], openChange, 120, { ...style, muted: (t: string) => `<dim>${t}</dim>` }).lines.join("\n");
     expect(shownChange).toContain("│   - In the order received.");
     expect(shownChange).not.toContain("<dim>  - In the order received.</dim>");
     expect(text).toContain("  - The response is 201.");
@@ -97,10 +97,10 @@ describe("the regeneration drawn", () => {
   it("opens a functional spec's scenarios as its test plain file has them - each kind under a heading drawn as a section's, each scenario under its id - and says nothing of tests where it has none", () => {
     // A functional spec with conformance and acceptance tests.
     const [patched] = marked("scenarios");
-    const state = createSpecMapState();
+    const state = createMementoMapState();
     for (const entry of patched!.items) state.open.add(`${patched!.plainFile}\n${entry.key}`);
     const painted: TranscriptStyle = { ...style, diff: { ...PLAIN_PAINT, syntax: (role, text) => (role === "section" ? `<section>${text}</section>` : text) } };
-    const lines = specMapLines([patched!], state, 120, painted).lines;
+    const lines = mementoMapLines([patched!], state, 120, painted).lines;
     const row = lines.findIndex((line) => line.includes("# patch"));
     expect(lines[row]).toMatch(/│ # patch$/);
     expect(lines[row + 1]).toBe("        │ Patch the records.");
@@ -119,8 +119,8 @@ describe("the regeneration drawn", () => {
   it("shows the files a module imports under its own text, each closed until opened - the module it requires is a tab of its own", () => {
     // top requires base, and imports two files of the standard library - one of its items changed.
     const pages = marked("imports");
-    const state = createSpecMapState();
-    const text = specMapLines(pages, state, 100, style).lines.join("\n");
+    const state = createMementoMapState();
+    const text = mementoMapLines(pages, state, 100, style).lines.join("\n");
     // The module asked for is shown; the one it requires is not drawn under it.
     expect(text).toContain("- Say hello.");
     expect(text).toContain("imported (2)");
@@ -131,10 +131,10 @@ describe("the regeneration drawn", () => {
     expect(text).not.toContain("- Store a value.");
     // Opened, an import block shows its items, word by word where they changed.
     state.imports.set(`${join(dir, "top.plain")}\nstdlib/backend/python-fastapi`, true);
-    expect(specMapLines(pages, state, 100, style).lines.join("\n")).toContain("- Use [-Flask.-]{+FastAPI.+}");
+    expect(mementoMapLines(pages, state, 100, style).lines.join("\n")).toContain("- Use [-Flask.-]{+FastAPI.+}");
     // ← goes to the module it requires.
     switchTab(pages, state, -1);
-    expect(specMapLines(pages, state, 100, style).lines.join("\n")).toContain("- Store a value.");
+    expect(mementoMapLines(pages, state, 100, style).lines.join("\n")).toContain("- Store a value.");
   });
 
   it("has a tab a module of the chain, in its order, the one shown marked - fitted to the width around it, the rest counted", () => {
@@ -148,7 +148,7 @@ describe("the regeneration drawn", () => {
     expect(narrow).toMatch(/^‹ \d+ {2}.*\[auth\].* \d+ ›$/);
     expect(narrow.length).toBeLessThanOrEqual(40);
     // A chain of many modules draws only the one shown, not each nested in the next.
-    const lines = specMapLines(chain, createSpecMapState(), 120, style).lines.join("\n");
+    const lines = mementoMapLines(chain, createMementoMapState(), 120, style).lines.join("\n");
     const focus = focusOf(chain)!;
     expect(lines).toContain(`- ${focus.module} works.`);
     expect(names.filter((name) => name !== focus.module).some((name) => lines.includes(`- ${name} works.`))).toBe(false);
@@ -157,16 +157,16 @@ describe("the regeneration drawn", () => {
   it("heads the map with its count and status, and its two columns with status and the module's file", () => {
     // One of its two functional specs built, nothing asked of it.
     const top = marked("header")[0]!;
-    const head = specMapHeader(top, 160, style);
+    const head = mementoMapHeader(top, 160, style);
     expect(head).not.toContain("top.plain");
     expect(columnHeadings(top, 160, style)).toEqual([" status │ top.plain", "        │"]);
     expect(head).toContain("1 of 2 functionalities built · not asked to build - regenerate plans it");
   });
 
-  it("highlights the spec as plyn does - its section headings, concepts and literals - the words a diff keeps too", () => {
+  it("highlights the memento as plyn does - its section headings, concepts and literals - the words a diff keeps too", () => {
     const paint = { ...PLAIN_PAINT, syntax: (role: string, text: string) => `<${role}>${text}</${role}>` };
     // log-out changed a word: "log out" is "sign out" now.
-    const text = specMapLines(marked("highlights"), createSpecMapState(), 300, { ...style, diff: paint }).lines.join("\n");
+    const text = mementoMapLines(marked("highlights"), createMementoMapState(), 300, { ...style, diff: paint }).lines.join("\n");
     expect(text).toContain("<section>***functional specs***</section>");
     expect(text).toContain("<bullet>-</bullet> A <concept>:User:</concept> can log in via <literal>`POST /auth/login`</literal>.");
     expect(text).toContain("A <concept>:User:</concept> can [-log-]{+sign+} out via <literal>`POST /auth/logout`</literal>.");
@@ -193,10 +193,10 @@ describe("the side panel's two views", () => {
     return panel.render(width);
   }
 
-  it("opens a spec on a wrapped summary after scrolling, and leaves keyboard navigation on that spec", () => {
+  it("opens a memento on a wrapped summary after scrolling, and leaves keyboard navigation on that memento", () => {
     // Twelve functional specs, then follow-link: none built.
     const pages = marked("scroll");
-    const mapState = createSpecMapState();
+    const mapState = createMementoMapState();
     const panel = createSidePanel({ jobs: () => [], map: () => pages, mapState, rows: () => 25, style, key: "ctrl+h", back() {}, close() {} });
     panel.render(40);
     panel.handleInput("G");
@@ -229,7 +229,7 @@ describe("the side panel's two views", () => {
     expect(clickLabel(panel, "app.plain", 70).join("\n")).toContain("Keep the query.");
   });
 
-  it("opens either view from its tab even with no spec, and clicking the selected tab keeps that view", () => {
+  it("opens either view from its tab even with no memento, and clicking the selected tab keeps that view", () => {
     let closed = 0;
     let highlighted = "";
     const panel = createSidePanel({ jobs: () => [], map: () => [], rows: () => 20, style, key: "ctrl+h", back() {}, close() { closed++; }, tabLabel(text, active) { if (active) highlighted = text; return text; } });
@@ -291,7 +291,7 @@ describe("the side panel's two views", () => {
   it("draws one mark a row on the ladder - planned, working, regenerated, validating, conform - the same whatever the config says of conformance tests, named in the legend in the corner", () => {
     // register conforms, log-in and log-out are built, search is to regenerate.
     const [ladder] = marked("ladder");
-    const lines = specMapLines([ladder!], createSpecMapState(), 100, style).lines;
+    const lines = mementoMapLines([ladder!], createMementoMapState(), 100, style).lines;
     // A mark alone, under the status column's heading.
     expect(lines.find((line) => line.includes("# register"))).toMatch(/^[ ›] {2}◆ {4}│ # register/);
     expect(lines.find((line) => line.includes("# log-in"))).toMatch(/^[ ›] {2}◇ {4}│ # log-in/);
