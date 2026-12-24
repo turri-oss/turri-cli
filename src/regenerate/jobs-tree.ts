@@ -1,4 +1,4 @@
-import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { describeAgents, didNotPass, formatDuration, pulseCost, pulseName, type Job } from "@turri-dev/core";
 import { finishedMark, spinner } from "../terminal-marks.ts";
 import { diffFiles, fileHeader, PLAIN_PAINT } from "./diff-view.ts";
@@ -9,7 +9,7 @@ import type { TranscriptStyle } from "./transcript-view.ts";
  *
  * Four sections - running, queued, finished, and earlier sessions' from the ledger - each opened and closed on its own,
  * and under them one line per job:
- * its module, its time and its cost. A job opened shows all of what it builds - the diff, or the memento - and, running,
+ * its module, time, cost and model. A job opened shows all of what it builds - the diff, or the memento - and, running,
  * what it is doing; finished, what went on in it; earlier, what the ledger says of it. So what is planned can be read
  * without every diff on the screen at once.
  *
@@ -219,13 +219,16 @@ export function jobsTreeLines(jobs: Job[], state: JobsTreeState, width: number, 
     }
     const { job } = row;
     const open = isOpen(state, job);
-    // A line says which module, which pulse, how long and what it cost - and the mark where it is, or how it ended; the rest - what it regenerates too - is in it, opened.
     // A queued pulse has not started: it has no time to show.
     const time = job.status === "queued" ? "" : ` · ${formatDuration(job)}`;
     const head = `${pointer}   ${open ? "▾" : "▸"} ${markOf(job, style)} ${pulseName(job)}${time}${pulseCost(job)}`;
-    const [first = "", ...rest] = wrapTextWithAnsi(head, Math.max(10, width));
+    // The working agent reports its resolved model and effort, including any role override.
+    const model = job.agents.find((agent) => /(?:coding|conformance) agent$/.test(agent.label))?.model ?? job.model;
+    const inline = model && visibleWidth(`${head} · ${model}`) <= width;
+    const [first = "", ...rest] = wrapTextWithAnsi(inline ? `${head} · ${model}` : head, Math.max(10, width));
     lines.push(here ? style.heading(first) : first, ...rest.map((line) => `        ${line}`));
-    labelHeights.push(1 + rest.length);
+    if (model && !inline) lines.push(...wrap(model, width, "        ", style.muted));
+    labelHeights.push(lines.length - rowStarts[index]!);
     if (open) lines.push(...detailLines(job, jobs, width, style));
   });
   // The ledger has more than the runs shown: where to find them.

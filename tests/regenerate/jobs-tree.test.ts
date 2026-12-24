@@ -29,6 +29,33 @@ const diff = (line: string) => `--- a/app.plain\n+++ b/app.plain\n@@ -1 +1,2 @@\
 const rowsOf = (jobs: Job[], state = createJobsTreeState()) => jobsTreeRows(jobs, state).map((row) => (row.kind === "section" ? `[${row.section} ${row.count}]` : row.kind === "file" ? `${row.job.id}/${row.file}` : row.job.id));
 
 describe("the jobs tree", () => {
+  it("shows the working agent's model and effort beside the cost or on a second clickable line", () => {
+    const model = "google/gemini-4-neon:medium";
+    const usage = { input: 1000, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.4 };
+    const pulse = job("a", "running", {
+      module: "system", pulse: 1, startedAt: Date.now() - 84_000, usage, model: "google/gemini-4-neon",
+      agents: [
+        { label: "system memento change coding agent", model, turns: 1, compactions: 0, usage },
+        { label: "system reviewer", model: "other/reviewer:high", turns: 1, compactions: 0, usage },
+      ],
+    });
+    const state = createJobsTreeState();
+    expect(jobsTreeLines([pulse], state, 120, PLAIN).lines[1]).toContain(`$0.40 · ${model}`);
+    const narrow = jobsTreeLines([pulse], state, 52, PLAIN);
+    expect(narrow.lines[1]).toMatch(/system · regenerate pulse 1 .*\$0\.40$/);
+    expect(narrow.lines[2]).toBe(`        ${model}`);
+    expect(narrow.labelHeights[1]).toBe(2);
+  });
+
+  it("uses the requested model while queued and the conformance override once reported", () => {
+    const pulse = job("a", "queued", { module: "app", kind: "conformance", pulse: 2, model: "provider/default:low" });
+    const state = createJobsTreeState();
+    expect(jobsTreeLines([pulse], state, 120, PLAIN).lines.join("\n")).toContain("app · conformance pulse 2 · provider/default:low");
+    pulse.status = "running";
+    pulse.agents.push({ label: "app memento change conformance agent", model: "provider/suite:high", turns: 1, compactions: 0, usage: pulse.usage });
+    expect(jobsTreeLines([pulse], state, 120, PLAIN).lines[1]).toContain("provider/suite:high");
+  });
+
   it("lists earlier sessions' pulses in a section of their own, closed - opened, what the ledger says of each", () => {
     const earlier = job("e1", "failed", { module: "backend", pulse: 4, finishedAt: 5, earlier: { run: "r1", lines: ["run r1 (chat, 2026-10-19 22:00)", "the debugger FAILED: No API key"] } });
     const jobs = [job("b", "running"), earlier];

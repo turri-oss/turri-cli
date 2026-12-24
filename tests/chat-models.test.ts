@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { chatModels } from "../src/chat-models.ts";
 
 describe("the two models of turri", () => {
+  it("takes --minimal for the session without passing it to pi or changing thinking levels", () => {
+    expect(chatModels(["--minimal", "--coding-model", "google/gemini-4-neon:medium", "-c"])).toEqual({
+      piArgs: ["-c"], overrides: { minimal: true, codingModel: "google/gemini-4-neon:medium" },
+    });
+  });
+
   it("are the session's overrides, taken out of pi's arguments", () => {
     expect(chatModels(["--coding-model", "google/gemini-3.1-flash", "-c"])).toEqual({
       piArgs: ["-c"],

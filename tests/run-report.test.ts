@@ -89,6 +89,22 @@ describe("a headless run's options", () => {
 });
 
 describe("turri regenerate, unattended", () => {
+  it("uses --minimal for just this run, before or after the command", () => {
+    moduleText("app", ["Print one."]);
+    const file = join(dir, "config.turri.yaml");
+    const config = "experimental:\n  minimal: false\npulse-mode: module\n";
+    writeFileSync(file, config);
+    writeFileSync(join(dir, "run_unittests_python.sh"), "#!/bin/bash\necho CHECK_SCRIPT_SENTINEL\n");
+    const preview = (...args: string[]) => execFileSync(process.execPath, [TURRI, ...args, "app.plain", "--dry-run"], { cwd: dir, encoding: "utf8" });
+    for (const args of [["--minimal", "regenerate"], ["regenerate", "--minimal"]]) {
+      const task = preview(...args);
+      expect(task).toContain("Implement the <memento change>");
+      expect(task).not.toContain("CHECK_SCRIPT_SENTINEL");
+    }
+    expect(preview("regenerate")).toContain("CHECK_SCRIPT_SENTINEL");
+    expect(readFileSync(file, "utf8")).toBe(config);
+  }, 30_000);
+
   it("stops, with no terminal to ask, at a codebase it would have to start over - and reports why", () => {
     moduleText("base", ["Base one."]);
     const app = moduleText("app", ["App one."]);
