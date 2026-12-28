@@ -83,6 +83,7 @@ export function configKeyOptions(options: Record<string, string | undefined>, ta
     ...model("judge-model", "judgeModel"),
     ...(review !== undefined ? { review } : {}),
     ...(mutationTesting !== undefined ? { mutationTesting } : {}),
+    ...(options["agent-testing"] !== undefined ? { agentTesting: true } : {}),
     ...(options.minimal !== undefined ? { minimal: true } : {}),
     ...(pulseMode !== undefined ? { pulseMode } : {}),
   };

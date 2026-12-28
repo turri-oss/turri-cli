@@ -89,6 +89,19 @@ describe("a headless run's options", () => {
 });
 
 describe("turri regenerate, unattended", () => {
+  it("previews agent testing without a testing script under either profile", () => {
+    moduleText("app", ["Print one."]);
+    const file = join(dir, "config.turri.yaml");
+    const config = "experimental:\n  minimal: false\n  agent-testing: false\npulse-mode: module\n";
+    writeFileSync(file, config);
+    for (const args of [["regenerate", "--agent-testing"], ["--agent-testing", "--minimal", "regenerate"]]) {
+      const task = execFileSync(process.execPath, [TURRI, ...args, "app.plain", "--dry-run"], { cwd: dir, encoding: "utf8" });
+      expect(task).toContain("bugs_found");
+      expect(task.includes("Implement the <memento change>")).toBe(args.includes("--minimal"));
+    }
+    expect(readFileSync(file, "utf8")).toBe(config);
+  }, 30_000);
+
   it("uses --minimal for just this run, before or after the command", () => {
     moduleText("app", ["Print one."]);
     const file = join(dir, "config.turri.yaml");

@@ -86,7 +86,7 @@ function chat(args: string[], options: { cwd?: string } = {}): never {
     });
     const next = takeReopening(reopenFile);
     if (next === undefined) process.exit(result.status ?? 1);
-    run = { cwd: next.dir, args: args.includes("--minimal") ? ["--minimal", ...next.args] : next.args, env: next.env };
+    run = { cwd: next.dir, args: [...args.filter(isExperiment), ...next.args], env: next.env };
   }
 }
 
@@ -133,6 +133,7 @@ const USAGE = [
   "",
   `  ${"options".padEnd(12)} --harness-model <m>  the model you chat with   --coding-model <m>  the model that writes the code`,
   `  ${"".padEnd(12)} --debug  keep what turri writes for debugging it - agents' logs and sessions - as debug: true does`,
+  `  ${"".padEnd(12)} --agent-testing  experimental: agents run and judge the full test suites without testing scripts`,
   `  ${"".padEnd(12)} --minimal  experimental: shorter chat instructions and fewer coding and conformance tools for this run`,
   `  ${"".padEnd(12)} --in-place  build into the codebase turri is started in (build-into: ..), on the code there - by default its project regenerates in plain/plain_modules/`,
   `  ${"".padEnd(12)} --skip-capture-conformance  skip writing test reqs, testing scenarios and the conformance testing script during /capture`,
@@ -157,6 +158,10 @@ dropNoise();
 const argv = withoutTurriFlags(process.argv.slice(2));
 const [command, ...rest] = argv;
 
+function isExperiment(arg: string): boolean {
+  return arg === "--minimal" || arg === "--agent-testing";
+}
+
 function withoutTurriFlags(args: string[]): string[] {
   const kept: string[] = [];
   for (const arg of args) {
@@ -165,7 +170,8 @@ function withoutTurriFlags(args: string[]): string[] {
     else kept.push(arg);
   }
   // Also accept the run-wide spelling `turri --minimal regenerate ...`.
-  if (kept[0] === "--minimal" && ["regenerate", "conform", "--help", "-h"].includes(kept[1] ?? "")) return [...kept.slice(1), "--minimal"];
+  const first = kept.findIndex((arg) => !isExperiment(arg));
+  if (first > 0 && ["regenerate", "conform", "--help", "-h"].includes(kept[first]!)) return [...kept.slice(first), ...kept.slice(0, first)];
   return kept;
 }
 

@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { chatModels } from "../src/chat-models.ts";
 
 describe("the two models of turri", () => {
+  it("accepts agent testing independently or with minimal without forwarding either to pi", () => {
+    expect(chatModels(["--agent-testing", "-c"])).toEqual({ piArgs: ["-c"], overrides: { agentTesting: true } });
+    expect(chatModels(["--minimal", "--agent-testing"])).toEqual({ piArgs: [], overrides: { minimal: true, agentTesting: true } });
+  });
   it("takes --minimal for the session without passing it to pi or changing thinking levels", () => {
     expect(chatModels(["--minimal", "--coding-model", "google/gemini-4-neon:medium", "-c"])).toEqual({
       piArgs: ["-c"], overrides: { minimal: true, codingModel: "google/gemini-4-neon:medium" },

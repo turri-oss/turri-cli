@@ -30,11 +30,13 @@ export function chatModels(args: string[]): { piArgs: string[]; overrides: Sessi
   const pulseModeOpt = takeOption(harness.rest, "--pulse-mode");
   let skipCaptureConformance = false;
   let minimal = false;
+  let agentTesting = false;
   let pulseMode: PulseMode | undefined =
     pulseModeOpt.value === "auto" || pulseModeOpt.value === "module" ? pulseModeOpt.value : undefined;
   const piArgs: string[] = [];
   for (const arg of pulseModeOpt.rest) {
     if (arg === "--minimal") minimal = true;
+    else if (arg === "--agent-testing") agentTesting = true;
     else if (arg === "--skip-capture-conformance") skipCaptureConformance = true;
     else if (arg === "--pulse-per-module") pulseMode = "module";
     else piArgs.push(arg);
@@ -47,6 +49,7 @@ export function chatModels(args: string[]): { piArgs: string[]; overrides: Sessi
       ...(chatModel !== undefined ? { harnessModel: chatModel } : {}),
       ...(coding.value !== undefined ? { codingModel: coding.value } : {}),
       ...(skipCaptureConformance ? { captureConformance: false } : {}),
+      ...(agentTesting ? { agentTesting: true } : {}),
       ...(minimal ? { minimal: true } : {}),
       ...(pulseMode !== undefined ? { pulseMode } : {}),
     },

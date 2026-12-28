@@ -13,6 +13,7 @@ as far as the size guardrail lets. A functional spec named whose tests are writt
 again: deleted and written anew from its scenarios, its code untouched.
 
   --one-by-one             a pulse a functional spec instead
+  --agent-testing          experimental: let the agents run and judge the entire test suites instead of scripts
   --minimal                use the experimental minimal agent profile for this run
   --from-scratch           take out the tests folder where the module's code lives - the tip of its chain - (its
                            lineage keeps it) and write the tests again, starting from a copy of the tests of the
@@ -25,7 +26,7 @@ again: deleted and written anew from its scenarios, its code untouched.
   --build-dir <dir>        as the run ends, export the code there (see turri regenerate --help)
   --report <file.json>     write a report of the run there (see turri regenerate --help)`;
 
-const { positional, options } = parseArgs(process.argv.slice(2), ["--one-by-one", "--from-scratch", "--from-scratch-chain", "--pulse-per-module", "--minimal"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--pulse-mode"]);
+const { positional, options } = parseArgs(process.argv.slice(2), ["--one-by-one", "--from-scratch", "--from-scratch-chain", "--pulse-per-module", "--minimal", "--agent-testing"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--pulse-mode"]);
 const { report, buildDir, overrides } = headlessOptions(options);
 const [plainFile, ...funcIds] = positional;
 if (plainFile === undefined) {

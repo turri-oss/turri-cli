@@ -25,6 +25,7 @@ for every functional spec's scenarios.
   --from-scratch-chain     the same for every module of its base chain, built again from the bottom - after
                            modules were split or moved
   --pulse-per-module       regenerate each module in one whole pulse, skipping the planner (as pulse-mode: module)
+  --agent-testing          experimental: let the agents run and judge the entire test suites instead of scripts
   --minimal                use the experimental minimal agent profile for this run
   --pulse-mode <auto|module>
                            config.turri.yaml's pulse-mode for this run
@@ -42,7 +43,7 @@ for every functional spec's scenarios.
 
   PLAIN_TEMPLATE_DIRS      template directories, separated as PATH is (: or ; on Windows)`;
 
-const { positional, options } = parseArgs(process.argv.slice(2), ["--dry-run", "--start-over", "--from-scratch", "--from-scratch-chain", "--pulse-per-module", "--minimal"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--mutation-testing", "--pulse-mode"]);
+const { positional, options } = parseArgs(process.argv.slice(2), ["--dry-run", "--start-over", "--from-scratch", "--from-scratch-chain", "--pulse-per-module", "--minimal", "--agent-testing"], USAGE, ["--build-dir", "--report", "--harness-model", "--judge-model", "--review", "--mutation-testing", "--pulse-mode"]);
 const { report, buildDir, overrides } = headlessOptions(options);
 const named = positional[0] ?? readProjectConfig(process.cwd()).module;
 // Functional specs named after the file: regenerated again though their memento did not change.

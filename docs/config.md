@@ -135,6 +135,10 @@ models:                              # each agent role's model, thinking and tur
 
 Keys are written with dashes; underscores are read the same (`mutation_testing`). A key turri does not know is ignored - another tool's `config.yaml`, read while it is the old file, may carry several - and so is a value of the wrong type, as if it were not there. `model:`, from before there were separate models, is read as `coding-model`.
 
+## Experimental agent testing
+
+`turri --agent-testing` delegates full test runs to the agents for one session. Use `turri regenerate app.plain --agent-testing` or `turri conform app.plain --agent-testing` for one run. It works alone or with `--minimal`. Use `/settings experimental.agent-testing true` or `/settings --global experimental.agent-testing true` to persist it. The YAML key is `agent-testing` under `experimental:`. It defaults to `false`.
+
 ## Experimental minimal mode
 
 `turri --minimal` uses a shorter chat brief and fewer coding and conformance tools for the session. `turri regenerate app.plain --minimal` and `turri conform app.plain --minimal` select it for one run. The flag does not change the config files. Use `/settings experimental.minimal true` for this project or `/settings --global experimental.minimal true` for all projects. The YAML key is `minimal` under `experimental:`. It defaults to `false`.
